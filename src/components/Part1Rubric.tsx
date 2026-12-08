@@ -104,8 +104,8 @@ import { DeliverableChecklist } from './DeliverableChecklist';
 import { RubricSwitcher } from './RubricSwitcher';
 import { SegmentedChoice } from './SegmentedChoice';
 import { HtmlCopyNotice } from './HtmlCopyNotice';
-import { Loader2, Download, FileText, CheckCircle, ArrowRight, RotateCw,
-  X, Clock, ChevronDown, ChevronUp, Link, Check, AlertTriangle } from 'lucide-react';
+import { Loader2, Download, FileText, CheckCircle, ArrowRight,
+  RotateCcw, X, Clock, ChevronDown, ChevronUp, Link, Check, AlertTriangle } from 'lucide-react';
 import ErrorDisplay from './ErrorDisplay';
 import mammoth from 'mammoth';
 import { extractPdfText } from '../utils/pdfText';
@@ -3391,7 +3391,7 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                           : 'bg-gray-100 text-gray-900 hover:bg-gray-200 border-2 border-transparent'
                       }`}
                     >
-                      <RotateCw className="w-4 h-4" aria-hidden="true" />
+                      <RotateCcw className="w-4 h-4" aria-hidden="true" />
                       {editing ? 'Choose different rubrics' : 'Start over from the description'}
                     </button>
                   )}
