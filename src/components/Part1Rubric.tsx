@@ -106,6 +106,10 @@ import { SegmentedChoice } from './SegmentedChoice';
 import { HtmlCopyNotice } from './HtmlCopyNotice';
 import { Loader2, Download, FileText, CheckCircle, ArrowRight, RotateCw,
   X, Clock, ChevronDown, ChevronUp, Link, Check, AlertTriangle } from 'lucide-react';
+import ErrorDisplay from './ErrorDisplay';
+import mammoth from 'mammoth';
+import { extractPdfText } from '../utils/pdfText';
+import { getRecentDocs, saveRecentDoc, RecentDoc } from '../utils/recentDocs';
 
 /** A four-point sparkle in the style of Gemini's mark. Drawn here, not Google's logo file. */
 const GeminiSparkle: React.FC<{ className?: string }> = ({ className }) => (
@@ -113,10 +117,7 @@ const GeminiSparkle: React.FC<{ className?: string }> = ({ className }) => (
     <path d="M12 0C12.6 6.6 17.4 11.4 24 12 17.4 12.6 12.6 17.4 12 24 11.4 17.4 6.6 12.6 0 12 6.6 11.4 11.4 6.6 12 0Z" />
   </svg>
 );
-import ErrorDisplay from './ErrorDisplay';
-import mammoth from 'mammoth';
-import { extractPdfText } from '../utils/pdfText';
-import { getRecentDocs, saveRecentDoc, RecentDoc } from '../utils/recentDocs';
+
 
 interface Part1RubricProps {
   onAnalyzeDeploy?: () => void;
