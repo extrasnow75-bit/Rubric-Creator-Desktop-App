@@ -429,4 +429,4 @@ export interface CourseChoice {
 
 export type ListCoursesResult =
   | { ok: true; site: string; courses: CourseChoice[] }
-  | { ok: false; message: string }
+  | { ok: false; message: string; cancelled?: true }

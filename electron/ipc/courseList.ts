@@ -85,7 +85,8 @@ export function chooseCourses(raw: RawCourse[], now = new Date()): CourseChoice[
   const seen = new Set<number>()
   const out: CourseChoice[] = []
   for (const c of raw) {
-    if (seen.has(c.id)) continue
+    // An id that is not a whole number would become part of the course address.
+    if (!Number.isSafeInteger(c.id) || seen.has(c.id)) continue
     const roles = (c.enrollments ?? []).map((e) => roleOf(e.type)).filter((r): r is CourseRole => r !== null)
     if (roles.length === 0) continue
     seen.add(c.id)

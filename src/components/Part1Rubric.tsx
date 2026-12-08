@@ -107,16 +107,11 @@ import { HtmlCopyNotice } from './HtmlCopyNotice';
 import { Loader2, Download, FileText, CheckCircle, ArrowRight,
   RotateCcw, X, Clock, ChevronDown, ChevronUp, Link, Check, AlertTriangle } from 'lucide-react';
 import ErrorDisplay from './ErrorDisplay';
+import { GeminiSparkle } from './GeminiSparkle';
 import mammoth from 'mammoth';
 import { extractPdfText } from '../utils/pdfText';
 import { getRecentDocs, saveRecentDoc, RecentDoc } from '../utils/recentDocs';
 
-/** A four-point sparkle in the style of Gemini's mark. Drawn here, not Google's logo file. */
-const GeminiSparkle: React.FC<{ className?: string }> = ({ className }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M12 0C12.6 6.6 17.4 11.4 24 12 17.4 12.6 12.6 17.4 12 24 11.4 17.4 6.6 12.6 0 12 6.6 11.4 11.4 6.6 12 0Z" />
-  </svg>
-);
 
 
 interface Part1RubricProps {
@@ -3358,8 +3353,8 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                     aria-controls="change-rubric-panel"
                     className={`flex-[2] px-4 py-3 rounded-xl font-bold transition-all text-sm flex items-center justify-center gap-2 ${
                       showRequestChangesCard
-                        ? 'bg-brand/10 text-brand border-2 border-brand'
-                        : 'bg-brand text-white hover:bg-brand-dark border-2 border-transparent'
+                        ? 'bg-brand/10 text-brand border-2 border-brand forced-colors:border-[Highlight]'
+                        : 'bg-brand text-white hover:bg-brand-dark border-2 border-transparent forced-colors:border-[ButtonText]'
                     }`}
                   >
                     <GeminiSparkle className="w-[18px] h-[18px] flex-shrink-0" />
@@ -3387,7 +3382,7 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                       aria-controls="start-over-panel"
                       className={`flex-1 px-4 py-3 rounded-xl font-bold transition-all text-sm flex items-center justify-center gap-2 ${
                         showStartOverCard
-                          ? 'bg-brand/10 text-brand border-2 border-brand'
+                          ? 'bg-brand/10 text-brand border-2 border-brand forced-colors:border-[Highlight]'
                           : 'bg-gray-100 text-gray-900 hover:bg-gray-200 border-2 border-transparent'
                       }`}
                     >

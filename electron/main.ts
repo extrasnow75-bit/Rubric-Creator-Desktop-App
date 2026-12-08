@@ -261,7 +261,7 @@ async function confirmCanvasHost(
   if (confirmOpen) return false
   const what =
     purpose === 'courses'
-      ? `The app will send your Canvas access token to ${host} to list the courses you can use there.`
+      ? `The app will send your Canvas access token to ${host} to list the courses you can use there. If you then pick a course, the app will also read and create rubrics there until you close the app.`
       : `The app will send your Canvas access token to ${host} to read and create rubrics there.`
   const detail =
     `${what}\n\nThat token can read your courses, enrolments and student records, so only ` +
@@ -342,7 +342,7 @@ ipcMain.handle('canvas:getCourseName', (_e, args?: { courseUrl?: string }) => ge
 // The courses for the "Choose from my courses" list. Sends the token to `site`, so it follows the
 // same rule as saving a course: only the saved host, or one the user has just approved natively.
 ipcMain.handle('canvas:listCourses', async (e, args: { site: string }) => {
-  const origin = normalizeSite(args?.site ?? '')
+  const origin = normalizeSite(typeof args?.site === 'string' ? args.site : '')
   if (!origin) {
     return {
       ok: false as const,
@@ -354,7 +354,7 @@ ipcMain.handle('canvas:listCourses', async (e, args: { site: string }) => {
   const currentHost = currentUrl ? parseCourseUrl(currentUrl)?.host : undefined
   if (host !== currentHost && !approvedHosts.has(host)) {
     if (!(await confirmCanvasHost(BrowserWindow.fromWebContents(e.sender), host, 'courses'))) {
-      return { ok: false as const, message: 'Cancelled — no courses were loaded.' }
+      return { ok: false as const, cancelled: true as const, message: 'You chose not to send your Canvas token to that site, so no courses were loaded.' }
     }
   }
   return listCourses(origin)

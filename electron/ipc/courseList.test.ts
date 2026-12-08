@@ -26,6 +26,10 @@ describe('chooseCourses', () => {
     const list = chooseCourses([course(1), course(2, { enrollments: [{ type: 'student' }] }), course(3, { enrollments: [{ type: 'observer' }] })], NOW)
     expect(list.map((c) => c.id)).toEqual(['1'])
   })
+  it('skips a course whose id is not a whole number', () => {
+    const bad = course(1, { id: '1/../x' as unknown as number })
+    expect(chooseCourses([bad, course(2)], NOW).map((c) => c.id)).toEqual(['2'])
+  })
   it('keeps the strongest role and lists a course once', () => {
     const list = chooseCourses([course(1, { enrollments: [{ type: 'ta' }, { type: 'teacher' }] }), course(1)], NOW)
     expect(list).toHaveLength(1)

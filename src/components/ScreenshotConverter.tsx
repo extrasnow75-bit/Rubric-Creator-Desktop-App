@@ -5,11 +5,12 @@ import { useDrivePicker } from '../contexts/DrivePickerContext';
 import { AppMode, PointStyle, ProcessingType, GenerationSettings } from '../types';
 import { generateRubricFromScreenshot, applyRubricChanges } from '../services/geminiService';
 import { pdfjsLib } from '../utils/pdfWorker';
-import { Upload, Download, Loader2, Trash2, Image as ImageIcon, HardDrive, FolderOpen, Clipboard, Clock, ChevronDown, ChevronUp, X, RotateCw, CheckCircle, FileText } from 'lucide-react';
+import { Upload, Download, Loader2, Trash2, Image as ImageIcon, HardDrive, FolderOpen, Clipboard, Clock, ChevronDown, ChevronUp, X, CheckCircle, FileText } from 'lucide-react';
 import ErrorDisplay from './ErrorDisplay';
 import { getRecentImages, saveRecentImage, RecentImage } from '../utils/recentImages';
 import { HtmlCopyNotice } from './HtmlCopyNotice';
 import { CoursePicker } from './CoursePicker';
+import { GeminiSparkle } from './GeminiSparkle';
 import { siteOf } from './courseFilter';
 
 interface ScreenshotConverterProps {
@@ -789,10 +790,10 @@ export const ScreenshotConverter: React.FC<ScreenshotConverterProps> = ({
                 </button>
                 <button
                   onClick={() => setShowRequestChangesCard(true)}
-                  className="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-all text-sm flex items-center justify-center gap-2"
+                  className="flex-1 px-4 py-3 bg-brand text-white rounded-xl font-bold hover:bg-brand-dark border-2 border-transparent forced-colors:border-[ButtonText] transition-all text-sm flex items-center justify-center gap-2"
                 >
-                  <RotateCw className="w-4 h-4" />
-                  Request Changes
+                  <GeminiSparkle className="w-[18px] h-[18px] flex-shrink-0" />
+                  Ask Gemini to make changes
                 </button>
               </div>
 
@@ -991,7 +992,7 @@ export const ScreenshotConverter: React.FC<ScreenshotConverterProps> = ({
       {showRequestChangesCard && state.rubric && (
         <div className="bg-white p-8 rounded-3xl shadow-2xl border border-gray-100 w-full max-w-2xl mt-4">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="text-xl font-black text-gray-900">Request Changes</h3>
+            <h3 className="text-xl font-black text-gray-900">Ask Gemini to make changes</h3>
             <button
               onClick={() => { setShowRequestChangesCard(false); setRequestChangesText(''); setError(null); }}
               className="text-gray-600 hover:text-gray-700 transition-colors flex-shrink-0 ml-4"

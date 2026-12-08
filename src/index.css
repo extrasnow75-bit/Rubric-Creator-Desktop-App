@@ -114,15 +114,14 @@
   -webkit-app-region: drag;
 }
 
-.titlebar-no-drag {
-  -webkit-app-region: no-drag;
-}
-
 /*
  * Dialog backdrops carry `titlebar-no-drag` too. Electron decides what is draggable from the
  * regions themselves, not from what is drawn on top, so a dialog whose header overlaps the blue
  * banner (a short window, or a zoomed one) has its Close button swallowed by the drag region.
  */
+.titlebar-no-drag {
+  -webkit-app-region: no-drag;
+}
 
 /*
  * Respect a reduced-motion preference.

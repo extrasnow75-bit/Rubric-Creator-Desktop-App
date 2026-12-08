@@ -26,7 +26,7 @@ const BAD_URL_MESSAGE =
   'https://yourschool.instructure.com/courses/12345 — paste a link from inside your course.'
 
 const NO_TOKEN_MESSAGE =
-  'No Canvas token is saved. Add one in Initial Setup so rubrics can be sent to your course.'
+  'No Canvas token is saved. Open Initial Setup from the home screen and add one, so the app can reach your courses.'
 
 const NO_COURSE_MESSAGE =
   'No Canvas course is saved yet. Add your course URL in Initial Setup first.'

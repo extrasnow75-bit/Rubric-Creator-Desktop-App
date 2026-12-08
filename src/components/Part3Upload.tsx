@@ -5,7 +5,7 @@ import { AppMode, BatchItemStatus, CanvasConfig } from '../types';
 import { Eye, EyeOff, Loader2, Upload, CheckCircle, AlertCircle, X, Zap, FolderOpen, ChevronLeft } from 'lucide-react';
 import ErrorDisplay from './ErrorDisplay';
 import { CoursePicker } from './CoursePicker';
-import { siteOf } from './courseFilter';
+import { siteOf, DEFAULT_SITE } from './courseFilter';
 import { useCopyAction } from '../hooks/useCopyAction';
 import JSZip from 'jszip';
 
@@ -997,7 +997,7 @@ export const Part3Upload: React.FC = () => {
                       setValidationResult(null);
                       setCourseUrl(e.target.value);
                     }}
-                    placeholder="https://boisestate.instructure.com/courses/12345"
+                    placeholder={`${DEFAULT_SITE}/courses/12345`}
                     className="w-full px-4 py-3 border border-gray-500 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm"
                   />
                 </div>

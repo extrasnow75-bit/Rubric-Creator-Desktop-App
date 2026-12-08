@@ -287,7 +287,7 @@ contextBridge.exposeInMainWorld('api', {
       site: string
     }): Promise<
       | { ok: true; site: string; courses: CourseChoice[] }
-      | { ok: false; message: string }
+      | { ok: false; message: string; cancelled?: true }
     > => ipcRenderer.invoke('canvas:listCourses', args),
     /** Takes no token: main loads it from the keychain when it builds the request. */
     pushRubric: (args: {

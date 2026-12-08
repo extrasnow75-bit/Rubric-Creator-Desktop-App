@@ -29,6 +29,10 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
   const [courses, setCourses] = useState<CourseChoice[] | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // The person said no to the site prompt: their own choice, not a fault, so it is not shown as one.
+  const [declined, setDeclined] = useState(false)
+  const [picked, setPicked] = useState('')
+  const lastTarget = useRef(defaultSite)
   const [query, setQuery] = useState('')
   const latest = useRef(0)
   const lastDefault = useRef(defaultSite)
@@ -47,8 +51,10 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
 
   const load = async (target: string) => {
     const mine = ++latest.current
+    lastTarget.current = target
     setLoading(true)
     setError(null)
+    setDeclined(false)
     setCourses(null)
     try {
       const res = await window.api.canvas.listCourses({ site: target })
@@ -56,7 +62,10 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
       if (res.ok) {
         setSite(res.site)
         setCourses(res.courses)
-      } else setError(res.message)
+      } else {
+        setError(res.message)
+        setDeclined(res.cancelled === true)
+      }
     } catch (err) {
       if (mine === latest.current) setError(err instanceof Error ? err.message : 'Could not load your courses.')
     } finally {
@@ -67,6 +76,8 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
   const toggle = () => {
     const next = !open
     setOpen(next)
+    setQuery('')
+    if (next) setPicked('')
     // Loaded on first opening, and again if the course address now points at another site. The
     // comparison is with the last address seen, not with the site on screen: a site the person
     // chose with "Change" must survive closing and reopening the list.
@@ -81,8 +92,20 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
   const groups = courses ? visibleGroups(courses, query) : []
   const shown = countCourses(groups)
 
+  const closeList = () => {
+    setOpen(false)
+    setQuery('')
+    toggleRef.current?.focus()
+  }
+
   return (
-    <div>
+    <div
+      onKeyDown={(e) => {
+        // Escape folds the list away, so a keyboard user can leave it without tabbing past
+        // every course. The site box handles its own Escape and stops it before it gets here.
+        if (e.key === 'Escape' && open) closeList()
+      }}
+    >
       <button
         ref={toggleRef}
         onClick={toggle}
@@ -102,7 +125,8 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search by course name or code"
-              aria-label="Search your courses"
+              aria-label="Search by course name or code"
+              disabled={loading || courses === null}
               spellCheck={false}
               className="flex-1 min-w-[10rem] border-2 border-gray-500 rounded-lg px-2.5 py-1.5 text-[13px] focus:outline-none focus:border-brand focus-visible:ring-2 focus-visible:ring-brand"
             />
@@ -123,6 +147,7 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
                       setEditingSite(false)
                       void load(siteInput)
                     } else if (e.key === 'Escape') {
+                      e.stopPropagation()
                       setEditingSite(false)
                     }
                   }}
@@ -135,7 +160,7 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
                     setEditingSite(false)
                     void load(siteInput)
                   }}
-                  className="font-black text-brand underline underline-offset-2"
+                  className="font-black text-brand underline underline-offset-2 py-1.5 px-1"
                 >
                   Load courses
                 </button>
@@ -143,7 +168,7 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
             ) : (
               <>
                 <span>
-                  Canvas site: <b>{siteHost(site)}</b>
+                  Showing courses from: <b>{siteHost(site)}</b>
                 </span>
                 <button
                   ref={changeRef}
@@ -151,7 +176,7 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
                     setSiteInput(siteHost(site))
                     setEditingSite(true)
                   }}
-                  className="font-black text-brand underline underline-offset-2"
+                  className="font-black text-brand underline underline-offset-2 py-1.5 px-1"
                 >
                   Change
                 </button>
@@ -159,16 +184,22 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
             )}
           </div>
 
-          <div className="max-h-[290px] overflow-auto" role="region" aria-label="Your courses" tabIndex={groups.length === 0 ? 0 : undefined}>
+          <div className="max-h-[290px] overflow-auto scroll-pt-8" role="region" aria-label="Your courses" tabIndex={groups.length === 0 ? 0 : undefined}>
             {loading && (
-              <p role="status" className="p-3.5 text-[13px] text-gray-700 flex items-center gap-2">
+              <p className="p-3.5 text-[13px] text-gray-700 flex items-center gap-2">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> Loading your courses…
               </p>
             )}
             {error && (
-              <div className="p-3.5 flex items-start gap-2 text-[13px] text-red-800">
-                <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-red-700" aria-hidden="true" />
-                <p role="alert" className="min-w-0">{error}</p>
+              <div className={`p-3.5 flex flex-wrap items-start gap-x-2 gap-y-1 text-[13px] ${declined ? 'text-gray-700' : 'text-red-800'}`}>
+                {!declined && <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-red-700" aria-hidden="true" />}
+                <p role={declined ? 'status' : 'alert'} className="min-w-0 flex-1">{error}</p>
+                <button
+                  onClick={() => void load(lastTarget.current)}
+                  className="font-black text-brand underline underline-offset-2 py-1.5 px-1"
+                >
+                  Try again
+                </button>
               </div>
             )}
             {courses && shown === 0 && (
@@ -182,19 +213,19 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
               <div key={g.term + g.ended} role="group" aria-labelledby={`${id}-term-${gi}`}>
                 {/* Pale blue with navy text: 10.8 to 1 contrast, well over the 4.5 to 1 needed. */}
                 <div id={`${id}-term-${gi}`} className="sticky top-0 z-10 bg-[#dbe7fb] text-[#0a2a6b] text-[12px] font-black uppercase tracking-wider px-3 py-1.5">
-                  {g.term}
+                  {g.term}{' '}
                   <span className="ml-2 font-normal normal-case tracking-normal">
                     {g.term === NO_TERM_GROUP ? 'master and template courses · ' : g.ended ? 'ended · ' : ''}
-                    {g.courses.length}
+                    {g.courses.length} {g.courses.length === 1 ? 'course' : 'courses'}
                   </span>
                 </div>
                 {g.courses.map((c) => (
                   <button
                     key={c.id}
                     onClick={() => {
-                      setOpen(false)
+                      setPicked(c.name)
+                      closeList()
                       onChoose(`${site}/courses/${c.id}`)
-                      toggleRef.current?.focus()
                     }}
                     className="w-full flex items-center gap-2.5 text-left border-t border-gray-100 px-3 py-2 hover:bg-blue-50 focus:outline-none focus-visible:bg-blue-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
                   >
@@ -215,10 +246,17 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
           </div>
         </div>
       )}
-      <p className="text-xs text-gray-600 mt-2.5" role="status" aria-live="polite">
-        {open && courses
-          ? `Showing ${shown} course${shown === 1 ? '' : 's'} where you are a teacher, TA or designer. Student courses are not listed.`
-          : ''}
+      {/* Mounted for the life of the picker, only its words change: a live region that appears
+          already holding its text is announced unreliably, so loading, the count and the
+          choice are all said through this one. */}
+      <p className={`text-xs text-gray-600 ${open || picked ? 'mt-2.5' : ''}`} role="status" aria-live="polite">
+        {open && loading
+          ? 'Loading your courses…'
+          : open && courses
+            ? `Showing ${shown} course${shown === 1 ? '' : 's'} where you are a teacher, TA or designer. Student courses are not listed.`
+            : !open && picked
+              ? `Selected ${picked}.`
+              : ''}
       </p>
     </div>
   )
