@@ -105,7 +105,14 @@ import { RubricSwitcher } from './RubricSwitcher';
 import { SegmentedChoice } from './SegmentedChoice';
 import { HtmlCopyNotice } from './HtmlCopyNotice';
 import { Loader2, Download, FileText, CheckCircle, ArrowRight, RotateCw,
-  RotateCcw, X, Clock, ChevronDown, ChevronUp, Link, Check, AlertTriangle } from 'lucide-react';
+  X, Clock, ChevronDown, ChevronUp, Link, Check, AlertTriangle } from 'lucide-react';
+
+/** A four-point sparkle in the style of Gemini's mark. Drawn here, not Google's logo file. */
+const GeminiSparkle: React.FC<{ className?: string }> = ({ className }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 0C12.6 6.6 17.4 11.4 24 12 17.4 12.6 12.6 17.4 12 24 11.4 17.4 6.6 12.6 0 12 6.6 11.4 11.4 6.6 12 0Z" />
+  </svg>
+);
 import ErrorDisplay from './ErrorDisplay';
 import mammoth from 'mammoth';
 import { extractPdfText } from '../utils/pdfText';
@@ -3351,10 +3358,10 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                     className={`flex-[2] px-4 py-3 rounded-xl font-bold transition-all text-sm flex items-center justify-center gap-2 ${
                       showRequestChangesCard
                         ? 'bg-brand/10 text-brand border-2 border-brand'
-                        : 'bg-gray-100 text-gray-900 hover:bg-gray-200 border-2 border-transparent'
+                        : 'bg-brand text-white hover:bg-brand-dark border-2 border-transparent'
                     }`}
                   >
-                    <RotateCw className="w-4 h-4" aria-hidden="true" />
+                    <GeminiSparkle className="w-[18px] h-[18px] flex-shrink-0" />
                     Ask Gemini to make changes to rubric(s)
                   </button>
                   {/*
@@ -3383,7 +3390,7 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                           : 'bg-gray-100 text-gray-900 hover:bg-gray-200 border-2 border-transparent'
                       }`}
                     >
-                      <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                      <RotateCw className="w-4 h-4" aria-hidden="true" />
                       {editing ? 'Choose different rubrics' : 'Start over from the description'}
                     </button>
                   )}
