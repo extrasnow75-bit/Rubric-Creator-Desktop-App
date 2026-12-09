@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react'
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { AlertCircle, ChevronDown, ChevronUp, Loader2 } from 'lucide-react'
 import type { CourseChoice } from '../types'
 import { countCourses, NO_TERM_GROUP, siteHost, visibleGroups } from './courseFilter'
@@ -42,12 +42,21 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
   const toggleRef = useRef<HTMLButtonElement>(null)
   const siteInputRef = useRef<HTMLInputElement>(null)
   const changeRef = useRef<HTMLButtonElement>(null)
+  const regionRef = useRef<HTMLDivElement>(null)
   const wasEditingSite = useRef(false)
   useEffect(() => {
     if (editingSite) siteInputRef.current?.focus()
     else if (wasEditingSite.current) changeRef.current?.focus()
     wasEditingSite.current = editingSite
   }, [editingSite])
+
+  // The note about the chosen course is for the moment after choosing, not for good: left up, it
+  // would still be there after the address has been edited by hand.
+  useEffect(() => {
+    if (!picked) return
+    const t = window.setTimeout(() => setPicked(''), 8000)
+    return () => window.clearTimeout(t)
+  }, [picked])
 
   const load = async (target: string) => {
     const mine = ++latest.current
@@ -76,8 +85,8 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
   const toggle = () => {
     const next = !open
     setOpen(next)
-    setQuery('')
     if (next) setPicked('')
+    else setQuery('')
     // Loaded on first opening, and again if the course address now points at another site. The
     // comparison is with the last address seen, not with the site on screen: a site the person
     // chose with "Change" must survive closing and reopening the list.
@@ -89,8 +98,8 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
     }
   }
 
-  const groups = courses ? visibleGroups(courses, query) : []
-  const shown = countCourses(groups)
+  const groups = useMemo(() => (courses ? visibleGroups(courses, query) : []), [courses, query])
+  const shown = useMemo(() => countCourses(groups), [groups])
 
   const closeList = () => {
     setOpen(false)
@@ -128,7 +137,7 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
               aria-label="Search by course name or code"
               disabled={loading || courses === null}
               spellCheck={false}
-              className="flex-1 min-w-[10rem] border-2 border-gray-500 rounded-lg px-2.5 py-1.5 text-[13px] focus:outline-none focus:border-brand focus-visible:ring-2 focus-visible:ring-brand"
+              className="flex-1 min-w-[10rem] border-2 border-gray-500 rounded-lg px-2.5 py-1.5 text-[13px] focus:outline-none focus:border-brand focus-visible:ring-2 focus-visible:ring-brand disabled:bg-gray-100 disabled:text-gray-600 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -184,7 +193,7 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
             )}
           </div>
 
-          <div className="max-h-[290px] overflow-auto scroll-pt-8" role="region" aria-label="Your courses" tabIndex={groups.length === 0 ? 0 : undefined}>
+          <div ref={regionRef} className="max-h-[290px] overflow-auto scroll-pt-8" role="region" aria-label="Your courses" tabIndex={groups.length === 0 ? 0 : undefined}>
             {loading && (
               <p className="p-3.5 text-[13px] text-gray-700 flex items-center gap-2">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> Loading your courses…
@@ -193,9 +202,13 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
             {error && (
               <div className={`p-3.5 flex flex-wrap items-start gap-x-2 gap-y-1 text-[13px] ${declined ? 'text-gray-700' : 'text-red-800'}`}>
                 {!declined && <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-red-700" aria-hidden="true" />}
-                <p role={declined ? 'status' : 'alert'} className="min-w-0 flex-1">{error}</p>
+                <p role={declined ? undefined : 'alert'} aria-hidden={declined ? true : undefined} className="min-w-0 flex-1">{error}</p>
                 <button
-                  onClick={() => void load(lastTarget.current)}
+                  onClick={() => {
+                    void load(lastTarget.current)
+                    // The button goes away while the list loads again, so focus moves to the list.
+                    regionRef.current?.focus()
+                  }}
                   className="font-black text-brand underline underline-offset-2 py-1.5 px-1"
                 >
                   Try again
@@ -246,17 +259,27 @@ export function CoursePicker({ defaultSite, onChoose }: Props) {
           </div>
         </div>
       )}
-      {/* Mounted for the life of the picker, only its words change: a live region that appears
-          already holding its text is announced unreliably, so loading, the count and the
-          choice are all said through this one. */}
-      <p className={`text-xs text-gray-600 ${open || picked ? 'mt-2.5' : ''}`} role="status" aria-live="polite">
+      {/* The spoken part is mounted for the life of the picker and only its words change: a live
+          region that appears already holding its text is announced unreliably. It says the short
+          version (a count, not the whole sentence on every keystroke). The fuller sentence is
+          drawn for the eye and hidden from the reader so nothing is said twice. */}
+      <p className="sr-only" role="status" aria-live="polite">
         {open && loading
           ? 'Loading your courses…'
-          : open && courses
-            ? `Showing ${shown} course${shown === 1 ? '' : 's'} where you are a teacher, TA or designer. Student courses are not listed.`
-            : !open && picked
-              ? `Selected ${picked}.`
-              : ''}
+          : open && declined && error
+            ? error
+            : open && courses
+              ? `${shown} course${shown === 1 ? '' : 's'} shown.`
+              : !open && picked
+                ? `Selected ${picked}.`
+                : ''}
+      </p>
+      <p className={`text-xs text-gray-600 ${open || picked ? 'mt-2.5' : ''}`} aria-hidden="true">
+        {open && courses
+          ? `Showing ${shown} course${shown === 1 ? '' : 's'} where you are a teacher, TA or designer. Student courses are not listed.`
+          : !open && picked
+            ? `Selected ${picked}.`
+            : ''}
       </p>
     </div>
   )

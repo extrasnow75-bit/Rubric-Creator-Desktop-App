@@ -1,47 +1,37 @@
 ## What's new in v1.1.1
 
-### Easier to spot: the "Ask Gemini" button
-
-The button for asking Gemini to change your rubrics is now blue with a small sparkle, so it is easy
-to find. It has the same look in the rubric screen and in the screenshot tool, where it used to be
-called "Request Changes". The **Start over from the description** button keeps its gray look and now
-has the same counter-clockwise arrow as the other Start over buttons.
-
 ### A clearer review screen
 
-The review screen now has one **Next steps** box with three numbered steps: open and review your draft
-rubric(s), make any edits you want, then create the rubric(s) in Canvas.
+The review screen now has one **Next steps** box with three numbered steps.
 
-- The Google Doc and the HTML file are opened and downloaded from step 1. The "Save to this computer"
-  button is now **Download as HTML file**, and the link to make another document is now a button called
-  **Create a fresh Google Doc**.
-- Step 2 explains your two options: edit the document yourself, or ask Gemini. The "ready to proceed"
-  tick box now sits at the end of this step, and the big button in step 3 turns on once you tick it.
-- The tip "How do I edit the HTML version of the rubric file?" appears only after you download the rubric
-  as an HTML file.
+1. **Open and review your draft rubric(s).** Open your Google Doc, or download the rubric as an HTML file.
+   The "Save to this computer" button is now **Download as HTML file**, and the link to make another
+   document is now a button called **Create a fresh Google Doc**.
+2. **Make any edits you want.** Either edit the document yourself, or ask Gemini for changes. The
+   **Ask Gemini** button is now blue so it is easy to find.
+3. **Create your rubric(s) in Canvas.** Tick the "ready to proceed" box, then click the button. It is now
+   worded "I'm ready to create this rubric in Canvas".
+
+Things to know:
+
+- If you edit the **HTML file** yourself, the app does not read it back in. To send your edits to Canvas,
+  click Start Over and use **Upload your existing draft rubrics to Canvas**.
+- The tip "How do I edit the HTML version of the rubric file?" appears only after you download the file.
 - **Choose different rubrics from my document** appears only when your document held more than one rubric.
+  It sits at the bottom of the Next steps box.
 
 ### The top banner
 
-The banner now reads just "The Canvas Rubric Creator App". You can still find which version you have
-in the Help Center, under "You are running version".
+The banner now reads just "The Canvas Rubric Creator App". You can still find your version in the Help
+Center, under "You are running version".
 
 ### Choosing a course is smoother
 
-- Press **Esc** to close the course list without picking a course.
-- After you pick a course, the app says which one you picked.
-- If loading your courses fails, there is a **Try again** button. If you decide not to send your Canvas
-  access token to a site, the app says so plainly instead of showing an error.
-- The course list reads more clearly with a screen reader, and the search box matches what is written
-  on it for voice control.
-- Your Canvas access token is only sent to a new Canvas site after you approve it. The approval message
-  now says that choosing a course there also lets the app read and create rubrics on that site until
-  you close the app.
-
-### Behind the scenes
-
-A few small safety checks on the course list were added, and the example Canvas address in the upload
-screen now matches the one the course list uses.
+- When you choose a course on a new Canvas site, the app asks your permission first and explains what it
+  will do.
+- Press **Esc** to close the course list. After you pick a course, the app says which one you picked.
+- If loading your courses fails, there is a **Try again** button.
+- The course list works better with screen readers and voice control, and loads faster.
 
 ---
 

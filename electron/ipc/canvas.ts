@@ -210,13 +210,15 @@ export async function listCourses(
   if (!token) return { ok: false, message: NO_TOKEN_MESSAGE }
 
   try {
-    const current = await fetchCoursePages(origin, COURSE_QUERY, token)
-    let past: RawCourse[] = []
-    try {
-      past = await fetchCoursePages(origin, `${COURSE_QUERY}&state[]=completed&enrollment_state=completed`, token)
-    } catch {
-      // The current list is still useful if the past one fails.
-    }
+    // The two listings do not depend on each other, so they are asked for together: the wait is
+    // the longer of the two, not the sum. A failure of the past listing is swallowed (the current
+    // list is still useful); a failure of the current one is reported.
+    const [current, past] = await Promise.all([
+      fetchCoursePages(origin, COURSE_QUERY, token),
+      fetchCoursePages(origin, `${COURSE_QUERY}&state[]=completed&enrollment_state=completed`, token).catch(
+        () => [] as RawCourse[],
+      ),
+    ])
     return { ok: true, site: origin, courses: chooseCourses([...current, ...past]) }
   } catch (e) {
     if (e instanceof CourseListError) return { ok: false, message: e.message }
