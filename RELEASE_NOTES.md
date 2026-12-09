@@ -7,10 +7,19 @@ to find. It has the same look in the rubric screen and in the screenshot tool, w
 called "Request Changes". The **Start over from the description** button keeps its gray look and now
 has the same counter-clockwise arrow as the other Start over buttons.
 
-### A shorter review screen
+### A clearer review screen
 
-The tip "How do I edit the HTML version of the rubric file?" now appears only after you save the rubric
-to your computer as an .html file, so people who work in Google Docs no longer see it.
+The review screen now has one **Next steps** box with three numbered steps: open and review your draft
+rubric(s), make any edits you want, then create the rubric(s) in Canvas.
+
+- The Google Doc and the HTML file are opened and downloaded from step 1. The "Save to this computer"
+  button is now **Download as HTML file**, and the link to make another document is now a button called
+  **Create a fresh Google Doc**.
+- Step 2 explains your two options: edit the document yourself, or ask Gemini. The "ready to proceed"
+  tick box now sits at the end of this step, and the big button in step 3 turns on once you tick it.
+- The tip "How do I edit the HTML version of the rubric file?" appears only after you download the rubric
+  as an HTML file.
+- **Choose different rubrics from my document** appears only when your document held more than one rubric.
 
 ### The top banner
 

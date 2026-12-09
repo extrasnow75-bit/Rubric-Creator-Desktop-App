@@ -786,7 +786,7 @@ export const ScreenshotConverter: React.FC<ScreenshotConverterProps> = ({
                   className="flex-1 px-4 py-3 rounded-xl font-bold transition-all text-sm flex items-center justify-center gap-2 bg-gray-100 text-gray-900 hover:bg-gray-200"
                 >
                   <Download className="w-4 h-4" />
-                  Save to this computer as an .html file
+                  Download as HTML file
                 </button>
                 <button
                   onClick={() => setShowRequestChangesCard(true)}
@@ -827,7 +827,7 @@ export const ScreenshotConverter: React.FC<ScreenshotConverterProps> = ({
                 className={`w-full py-4 bg-brand text-white rounded-2xl font-black uppercase tracking-widest shadow-xl hover:bg-brand-dark transition-all active:scale-95 flex items-center justify-center gap-2 disabled:bg-gray-200 disabled:text-gray-500 disabled:shadow-none disabled:cursor-not-allowed ${showUploadSection ? 'opacity-50 pointer-events-none' : ''}`}
               >
                 <Upload className="w-5 h-5" />
-                I'm ready to deploy my rubric(s) to Canvas
+                I'm ready to create my rubric(s) in Canvas
               </button>
             </div>
 

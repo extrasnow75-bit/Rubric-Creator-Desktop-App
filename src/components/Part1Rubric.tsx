@@ -104,7 +104,7 @@ import { DeliverableChecklist } from './DeliverableChecklist';
 import { RubricSwitcher } from './RubricSwitcher';
 import { SegmentedChoice } from './SegmentedChoice';
 import { HtmlCopyNotice } from './HtmlCopyNotice';
-import { Loader2, Download, FileText, CheckCircle, ArrowRight,
+import { Loader2, Download, FileText, CheckCircle, ArrowRight, RotateCw,
   RotateCcw, X, Clock, ChevronDown, ChevronUp, Link, Check, AlertTriangle } from 'lucide-react';
 import ErrorDisplay from './ErrorDisplay';
 import { GeminiSparkle } from './GeminiSparkle';
@@ -1686,7 +1686,7 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
         setSavedHtmlCopy(true);
         setDriveSaveSuccess(
           `Saved to ${result.path}. To edit it, see "How do I edit the HTML version of the ` +
-            `rubric file?" above.`,
+            `rubric file?" below.`,
         );
       } else if (!result.cancelled) {
         setError(result.message ?? 'Could not save the file.');
@@ -2892,82 +2892,29 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                   that Save to this computer writes, and that is where it should be read. This
                   says so, and links to the Doc when there is one.
                 */}
-                <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-2xl">
-                  <p className="text-sm font-bold text-blue-900">
-                    Review your draft rubric(s) in a Google Doc or an HTML file
-                  </p>
-                  <p className="text-sm text-blue-900 mt-1">
-                    You can request edits through Gemini or just make edits in the Google Document
-                    or the HTML document yourself.
-                  </p>
-                  {state.savedDoc && (
-                    <a
-                      href={state.savedDoc.webViewLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-block mt-2 px-3 py-1.5 text-sm font-bold text-blue-900 bg-white border border-blue-300 rounded-lg hover:bg-blue-100 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 outline-none"
-                    >
-                      Open your Google Doc
-                    </a>
-                  )}
-                  {!state.savedDoc && state.isGoogleAuthenticated && (
-                    <p className="text-sm text-blue-900 mt-2">
-                      To work in Google Docs instead, use Open in Google Docs further down this
-                      page.
-                    </p>
-                  )}
+                {/*
+                  One box for everything between "the draft is ready" and "send it": a short road
+                  map, then the two steps that happen on this screen. The third step is the
+                  deploy card below. It replaces a note, a document card and two buttons that said
+                  the same things in three places, and two "open the Google Doc" links.
+                */}
+                <div className="mb-6 p-5 bg-blue-50 border border-blue-200 rounded-2xl">
+                  <h3 className="text-lg font-black text-blue-900">Next steps</h3>
+                  <ol className="list-decimal pl-5 mt-2 space-y-1 text-sm text-blue-900">
+                    <li>Review your draft rubric(s) in a Google Doc or an HTML file.</li>
+                    <li>
+                      You can request edits through Gemini, or just make edits in the Google Doc or
+                      the HTML document yourself.
+                    </li>
+                    <li>Confirm the rubric is ready and have the app create the rubric in Canvas.</li>
+                  </ol>
 
-                  {/*
-                    How to edit the saved web page, for someone who has never opened one as text.
-                    Not on the screen at all until the file has been saved, and closed even then until
-                    asked for, so the note stays out of the way of the people who do not need it. The last step is about getting the edited file back in, which is the part
-                    that cannot be worked out from the screen: it goes through the start screen,
-                    and Start Over clears the rubrics from the app, so the file has to be saved
-                    first.
-                  */}
-                  {savedHtmlCopy && (
-                    <details className="mt-3 pt-3 border-t border-blue-200">
-                      <summary className="text-sm font-bold text-blue-900 cursor-pointer rounded focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 outline-none">
-                        How do I edit the HTML version of the rubric file?
-                      </summary>
-                      <div className="mt-2 p-3 bg-white rounded-xl text-sm text-gray-900">
-                        <ol className="list-decimal pl-5 space-y-2">
-                          <li>
-                            Find the .html file you saved on your computer. Right-click it, choose{' '}
-                            <strong>Open with</strong>, then <strong>Notepad</strong>.
-                          </li>
-                          <li>
-                            Change only the words. Leave anything inside angle brackets, such as{' '}
-                            <code>&lt;td&gt;</code> or <code>&lt;/p&gt;</code>, exactly as it is.
-                            Those control the layout.
-                          </li>
-                          <li>
-                            Choose <strong>File &gt; Save As</strong>. Keep the name ending in{' '}
-                            <strong>.html</strong>, set <strong>Save as type</strong> to{' '}
-                            <strong>All Files</strong>, and set <strong>Encoding</strong> to{' '}
-                            <strong>UTF-8</strong>.
-                          </li>
-                          <li>
-                            To upload your edited HTML file to Canvas, click the{' '}
-                            <strong>Start Over</strong> button at the top right of the window and
-                            confirm. On the start screen, choose{' '}
-                            <strong>Upload your existing draft rubrics to Canvas</strong> and pick
-                            your .html file.
-                          </li>
-                        </ol>
-                        <p className="mt-3 text-gray-700">
-                          Save your edited file before you click Start Over, because Start Over
-                          clears the rubrics from the app.
-                        </p>
-                        <p className="mt-2 text-gray-700">
-                          On a Mac, open TextEdit, turn on <strong>Settings &gt; Open and Save &gt;
-                          Display HTML files as HTML code</strong>, then open the file. Before
-                          saving, choose <strong>Format &gt; Make Plain Text</strong>.
-                        </p>
-                      </div>
-                    </details>
-                  )}
-                </div>
+                  <section aria-label="Step 1" className="mt-5 pt-4 border-t border-blue-200">
+                    <h4 className="text-base font-black text-blue-900 flex items-center gap-2">
+                      <span aria-hidden="true" className="inline-grid place-items-center w-6 h-6 rounded-full bg-brand text-white text-xs font-black flex-shrink-0">1</span>
+                      <span className="sr-only">Step 1: </span>Open and review your draft rubric(s)
+                    </h4>
+                    <div className="mt-3">
 
                 {/*
                   Everything about the document, at the point the document is finished with.
@@ -3091,9 +3038,9 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                                 href={state.savedDoc.webViewLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-sm font-bold text-brand hover:text-brand-dark underline"
+                                className="px-4 py-2 rounded-xl font-bold text-sm bg-brand text-white hover:bg-brand-dark border-2 border-transparent forced-colors:border-[ButtonText] transition-all active:scale-95"
                               >
-                                Open
+                                Open your Google Doc
                               </a>
                               <button
                                 type="button"
@@ -3248,7 +3195,7 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                                 ) : (
                                   <Download className="w-4 h-4" />
                                 )}
-                                {savingLocal ? 'Saving…' : 'Save to this computer as an .html file'}
+                                {savingLocal ? 'Saving…' : 'Download as HTML file'}
                               </button>
                               </div>
 
@@ -3257,9 +3204,10 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                                   type="button"
                                   onClick={handleExportToDrive}
                                   disabled={savingToDrive}
-                                  className="text-sm text-gray-700 hover:text-gray-900 underline disabled:opacity-50"
+                                  className="px-4 py-2 rounded-xl font-bold text-sm bg-gray-100 text-gray-900 hover:bg-gray-200 border border-gray-200 transition-all active:scale-95 disabled:opacity-50 flex items-center gap-2"
                                 >
-                                  Create a new one instead
+                                  <RotateCw className="w-4 h-4" aria-hidden="true" />
+                                  Create a fresh Google Doc
                                 </button>
                               )}
                             </>
@@ -3281,22 +3229,6 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                           sentence, where it describes something the app will do rather than
                           something the reader is about to.
                         */}
-                        {state.savedDoc && (
-                          <p id="doc-save-hint" className="text-xs text-gray-600 mt-3">
-                            You can edit the rubrics in Google Docs whenever you like, and you do
-                            not need to tell the app: when you tick "ready to proceed", it reads
-                            the document and takes what it finds.
-                          </p>
-                        )}
-                        {state.savedDoc && (
-                          <p className="text-xs text-gray-600 mt-2">
-                            That same tick saves anything you changed here into the document
-                            first, so the two always agree before a rubric reaches Canvas. It
-                            replaces what the document held; Google Docs keeps every earlier
-                            version under File → Version history.
-                          </p>
-                        )}
-
                         {/*
                           After the first time, a line rather than a question. The answer has
                           been given for this document; what is left is making sure the next
@@ -3326,6 +3258,30 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                   </div>
                 </div>
 
+                    </div>
+                  </section>
+
+                  <section aria-label="Step 2" className="mt-5 pt-4 border-t border-blue-200">
+                    <h4 className="text-base font-black text-blue-900 flex items-center gap-2">
+                      <span aria-hidden="true" className="inline-grid place-items-center w-6 h-6 rounded-full bg-brand text-white text-xs font-black flex-shrink-0">2</span>
+                      <span className="sr-only">Step 2: </span>Make any edits you want
+                    </h4>
+                    <p className="text-sm text-blue-900 mt-2">
+                      You can make edits manually or via Gemini or use a mixture of both.
+                    </p>
+                    <h5 className="text-sm font-black text-blue-900 mt-3">
+                      {state.savedDoc ? 'Option A: In the Google Doc' : 'Option A: In the HTML file'}
+                    </h5>
+                    <p className="text-sm text-blue-900 mt-1">
+                      {state.savedDoc
+                        ? 'Open the Google Doc and type your changes straight into it, as you would in any document.'
+                        : 'Open the downloaded HTML file in Notepad (TextEdit on a Mac) and change the words. Tips appear below once you have downloaded it.'}
+                    </p>
+                    <h5 className="text-sm font-black text-blue-900 mt-4">Option B: Use Gemini</h5>
+                    <p className="text-sm text-blue-900 mt-1 mb-2">
+                      Describe the changes you want in plain words and Gemini rewrites the rubric(s)
+                      for you.
+                    </p>
                 {/*
                   Two buttons. One changes the rubric in front of you; the other discards the lot.
 
@@ -3362,81 +3318,7 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                     <GeminiSparkle className="w-[18px] h-[18px] flex-shrink-0" />
                     Ask Gemini to make changes to rubric(s)
                   </button>
-                  {/*
-                    Moved here from the bottom of "Adjust this rubric", which was the wrong home
-                    for it twice over. That panel is headed "rename it or change its points" and
-                    promises "Changes here are instant and keep every word as written. No AI
-                    involved" — and this discards every rubric and re-runs the AI across all of
-                    them. It also acts on the whole set, where everything else in that panel acts
-                    on one rubric. A user reported not knowing what it did.
-
-                    "Start over" carries the scope and the cost; "from the description" names the
-                    input. Neither depends on remembering the word "parts" from a screen that is
-                    no longer on display.
-                  */}
-                  {lastPlan && (
-                    <button
-                      onClick={() => {
-                        setShowStartOverCard((open) => !open);
-                        setShowRequestChangesCard(false);
-                      }}
-                      aria-expanded={showStartOverCard}
-                      aria-controls="start-over-panel"
-                      className={`flex-1 px-4 py-3 rounded-xl font-bold transition-all text-sm flex items-center justify-center gap-2 ${
-                        showStartOverCard
-                          ? 'bg-brand/10 text-brand border-2 border-brand forced-colors:border-[Highlight]'
-                          : 'bg-gray-100 text-gray-900 hover:bg-gray-200 border-2 border-transparent'
-                      }`}
-                    >
-                      <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                      {editing ? 'Choose different rubrics' : 'Start over from the description'}
-                    </button>
-                  )}
                 </div>
-
-                {/*
-                  The confirmation, unchanged in substance — it was always explicit about what is
-                  lost. The problem was never this text; it was that nothing before the click
-                  suggested you were near anything destructive.
-                */}
-                {showStartOverCard && lastPlan && (
-                  <div id="start-over-panel" className="mb-6 p-4 bg-white border-2 border-brand rounded-2xl">
-                    <p className="text-sm font-bold text-gray-900 mb-1">
-                      {editing
-                        ? 'Go back to the list of rubrics in the document?'
-                        : 'Re-draft from the assignment description?'}
-                    </p>
-                    <p className="text-sm text-gray-700 mb-3">
-                      {editing
-                        ? 'This brings back the list the app found in your document so you can tick a different set — then reads every ticked rubric again from the document.'
-                        : 'This brings back the list of parts so you can change which ones get a rubric, their names and their points — then writes every ticked rubric again from scratch.'}
-                      <span className="font-bold">
-                        {' '}
-                        Everything currently on screen is replaced, including any changes you have
-                        applied.
-                      </span>{' '}
-                      Save your CSVs first if you want to keep them.
-                    </p>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => {
-                          setShowStartOverCard(false);
-                          setPlan(lastPlan);
-                          setSourceOpen(true);
-                        }}
-                        className="px-4 py-2 bg-brand text-white rounded-xl font-bold text-sm hover:bg-brand-dark transition-all active:scale-95"
-                      >
-                        {editing ? 'Choose the rubrics again' : 'Choose the parts again'}
-                      </button>
-                      <button
-                        onClick={() => setShowStartOverCard(false)}
-                        className="px-4 py-2 bg-gray-100 text-gray-900 rounded-xl font-bold text-sm hover:bg-gray-200 transition-all"
-                      >
-                        Keep what I have
-                      </button>
-                    </div>
-                  </div>
-                )}
 
                 {/*
                   Name and points, before the AI options rather than after them.
@@ -3646,6 +3528,204 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                   </div>
                 )}
 
+                    {onAnalyzeDeploy && (
+                      <>
+                        <hr className="my-4 border-blue-200" />
+                        <h5 className="text-sm font-black text-blue-900">When your edits are complete</h5>
+                        {state.savedDoc ? (
+                          <p className="text-sm text-blue-900 mt-1 mb-3">
+                            Edits you make in the Google Doc are picked up when you tick "ready to
+                            proceed." That same tick saves any changes made here into the Doc first.
+                            Google Docs keeps earlier versions under File → Version history.
+                          </p>
+                        ) : (
+                          <p className="text-sm text-blue-900 mt-1 mb-3">
+                            Tick the box when you have finished with Gemini. The app does not read an
+                            edited HTML file back in: to send one, use Start Over and then the upload
+                            button on the start screen.
+                          </p>
+                        )}
+                      </>
+                    )}
+        {/* Ready confirmation checkbox */}
+        {onAnalyzeDeploy && (
+          /*
+            This is the only thing standing between the user and the deploy button, and
+            as a bare 16px check box under grey 14px text it did not look like one — the
+            button below reads as broken rather than waiting. So the box asks for
+            something, and the panel carries the brand border until it is ticked,
+            at which point it turns green and stops asking for attention. Brand is a
+            border and text here, never a fill: this is a gate, not a button.
+          */
+          <label
+            className={`flex items-start gap-4 mb-3 p-5 rounded-2xl border-2 cursor-pointer select-none transition-all ${
+              readyForCanvas
+                ? 'bg-green-50 border-green-400'
+                : 'bg-white border-brand ring-4 ring-brand/15 shadow-md hover:bg-gray-50'
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={readyForCanvas}
+              onChange={(e) => void handleReadyForCanvas(e.target.checked)}
+              className="mt-0.5 w-6 h-6 accent-green-600 flex-shrink-0"
+            />
+            <span>
+              <span
+                className={`block text-base font-black ${
+                  readyForCanvas ? 'text-green-800' : 'text-brand'
+                }`}
+              >
+                {readyForCanvas
+                  ? 'Ready to proceed'
+                  : 'Tick this box when you are ready to proceed'}
+              </span>
+              {/* Written when a run made one rubric. With eight, confirming "the rubric
+                  currently displayed" while the button deploys all of them is a tick box
+                  that does not describe what it authorises. */}
+              <span className="block text-sm text-gray-700 mt-1">
+                {state.rubrics.length > 1
+                  ? `No further revision is needed. All ${state.rubrics.length} rubrics are ready for Canvas.`
+                  : 'No further revision is needed. The rubric above is ready for Canvas.'}
+              </span>
+            </span>
+          </label>
+        )}
+
+        {/* What ticking the box brought in from the Google Doc. Stays until the box is unticked
+            or a new run starts — a message that vanishes on the next click is easy to miss. */}
+        {importNotice && readyForCanvas && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-3 p-4 rounded-2xl border-2 border-amber-300 bg-amber-50"
+          >
+            <p className="text-sm text-amber-900">{importNotice}</p>
+          </div>
+        )}
+
+
+                  {savedHtmlCopy && (
+                    <details className="mt-3">
+                      <summary className="text-sm font-bold text-blue-900 cursor-pointer rounded focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 outline-none">
+                        How do I edit the HTML version of the rubric file?
+                      </summary>
+                      <div className="mt-2 p-3 bg-white rounded-xl text-sm text-gray-900">
+                        <ol className="list-decimal pl-5 space-y-2">
+                          <li>
+                            Find the .html file you saved on your computer. Right-click it, choose{' '}
+                            <strong>Open with</strong>, then <strong>Notepad</strong>.
+                          </li>
+                          <li>
+                            Change only the words. Leave anything inside angle brackets, such as{' '}
+                            <code>&lt;td&gt;</code> or <code>&lt;/p&gt;</code>, exactly as it is.
+                            Those control the layout.
+                          </li>
+                          <li>
+                            Choose <strong>File &gt; Save As</strong>. Keep the name ending in{' '}
+                            <strong>.html</strong>, set <strong>Save as type</strong> to{' '}
+                            <strong>All Files</strong>, and set <strong>Encoding</strong> to{' '}
+                            <strong>UTF-8</strong>.
+                          </li>
+                          <li>
+                            To upload your edited HTML file to Canvas, click the{' '}
+                            <strong>Start Over</strong> button at the top right of the window and
+                            confirm. On the start screen, choose{' '}
+                            <strong>Upload your existing draft rubrics to Canvas</strong> and pick
+                            your .html file.
+                          </li>
+                        </ol>
+                        <p className="mt-3 text-gray-700">
+                          Save your edited file before you click Start Over, because Start Over
+                          clears the rubrics from the app.
+                        </p>
+                        <p className="mt-2 text-gray-700">
+                          On a Mac, open TextEdit, turn on <strong>Settings &gt; Open and Save &gt;
+                          Display HTML files as HTML code</strong>, then open the file. Before
+                          saving, choose <strong>Format &gt; Make Plain Text</strong>.
+                        </p>
+                      </div>
+                    </details>
+                  )}
+                  </section>
+                  <div className="mt-5">
+                  {/*
+                    Moved here from the bottom of "Adjust this rubric", which was the wrong home
+                    for it twice over. That panel is headed "rename it or change its points" and
+                    promises "Changes here are instant and keep every word as written. No AI
+                    involved" — and this discards every rubric and re-runs the AI across all of
+                    them. It also acts on the whole set, where everything else in that panel acts
+                    on one rubric. A user reported not knowing what it did.
+
+                    "Start over" carries the scope and the cost; "from the description" names the
+                    input. Neither depends on remembering the word "parts" from a screen that is
+                    no longer on display.
+                  */}
+                  {lastPlan && !(editing && lastPlan.length <= 1) && (
+                    <button
+                      onClick={() => {
+                        setShowStartOverCard((open) => !open);
+                        setShowRequestChangesCard(false);
+                      }}
+                      aria-expanded={showStartOverCard}
+                      aria-controls="start-over-panel"
+                      className={`w-full sm:w-auto px-4 py-3 rounded-xl font-bold transition-all text-sm flex items-center justify-center gap-2 ${
+                        showStartOverCard
+                          ? 'bg-brand/10 text-brand border-2 border-brand forced-colors:border-[Highlight]'
+                          : 'bg-gray-100 text-gray-900 hover:bg-gray-200 border-2 border-transparent'
+                      }`}
+                    >
+                      {!editing && <RotateCcw className="w-4 h-4" aria-hidden="true" />}
+                      {editing ? 'Choose different rubrics from my document' : 'Start over from the description'}
+                    </button>
+                  )}
+                  </div>
+                {/*
+                  The confirmation, unchanged in substance — it was always explicit about what is
+                  lost. The problem was never this text; it was that nothing before the click
+                  suggested you were near anything destructive.
+                */}
+                {showStartOverCard && lastPlan && !(editing && lastPlan.length <= 1) && (
+                  <div id="start-over-panel" className="mt-3 p-4 bg-white border-2 border-brand rounded-2xl">
+                    <p className="text-sm font-bold text-gray-900 mb-1">
+                      {editing
+                        ? 'Go back to the list of rubrics in the document?'
+                        : 'Re-draft from the assignment description?'}
+                    </p>
+                    <p className="text-sm text-gray-700 mb-3">
+                      {editing
+                        ? 'This brings back the list the app found in your document so you can tick a different set — then reads every ticked rubric again from the document.'
+                        : 'This brings back the list of parts so you can change which ones get a rubric, their names and their points — then writes every ticked rubric again from scratch.'}
+                      <span className="font-bold">
+                        {' '}
+                        Everything currently on screen is replaced, including any changes you have
+                        applied.
+                      </span>{' '}
+                      Save your CSVs first if you want to keep them.
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          setShowStartOverCard(false);
+                          setPlan(lastPlan);
+                          setSourceOpen(true);
+                        }}
+                        className="px-4 py-2 bg-brand text-white rounded-xl font-bold text-sm hover:bg-brand-dark transition-all active:scale-95"
+                      >
+                        {editing ? 'Choose the rubrics again' : 'Choose the parts again'}
+                      </button>
+                      <button
+                        onClick={() => setShowStartOverCard(false)}
+                        className="px-4 py-2 bg-gray-100 text-gray-900 rounded-xl font-bold text-sm hover:bg-gray-200 transition-all"
+                      >
+                        Keep what I have
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                </div>
+
               </div>
             </div>
           </>
@@ -3666,8 +3746,18 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
       */}
       {state.rubric && (
         <div className="bg-white p-8 rounded-3xl shadow-2xl border border-gray-100 w-full max-w-2xl mt-6">
-          <h2 className="text-2xl font-black text-gray-900 mb-2">
-            {onAnalyzeDeploy ? 'Deploy to Canvas' : 'Continue to Part 2'}
+          <h2 className="text-2xl font-black text-gray-900 mb-2 flex items-center gap-3">
+            {onAnalyzeDeploy && (
+              <span aria-hidden="true" className="inline-grid place-items-center w-8 h-8 rounded-full bg-brand text-white text-base font-black flex-shrink-0">3</span>
+            )}
+            {onAnalyzeDeploy ? (
+              <>
+                <span className="sr-only">Step 3: </span>
+                {state.rubrics.length > 1 ? 'Create your rubrics in Canvas' : 'Create your rubric in Canvas'}
+              </>
+            ) : (
+              'Continue to Part 2'
+            )}
           </h2>
           <p className="text-gray-600 font-medium mb-2">
             {onAnalyzeDeploy
@@ -3692,7 +3782,7 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
               ? 'The rubrics above are what gets sent.'
               : 'The rubric above is what gets sent.'}
             {state.savedDoc
-              ? ' Ticking the box below checks your Google Doc first, so anything you have typed into it by hand goes too.'
+              ? ' Ticking the box in step 2 checks your Google Doc first, so anything you have typed into it by hand goes too.'
               : ''}
           </p>
 
@@ -3856,63 +3946,6 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
           </div>
         )}
 
-        {/* Ready confirmation checkbox */}
-        {onAnalyzeDeploy && (
-          /*
-            This is the only thing standing between the user and the deploy button, and
-            as a bare 16px check box under grey 14px text it did not look like one — the
-            button below reads as broken rather than waiting. So the box asks for
-            something, and the panel carries the brand border until it is ticked,
-            at which point it turns green and stops asking for attention. Brand is a
-            border and text here, never a fill: this is a gate, not a button.
-          */
-          <label
-            className={`flex items-start gap-4 mb-3 p-5 rounded-2xl border-2 cursor-pointer select-none transition-all ${
-              readyForCanvas
-                ? 'bg-green-50 border-green-400'
-                : 'bg-white border-brand ring-4 ring-brand/15 shadow-md hover:bg-gray-50'
-            }`}
-          >
-            <input
-              type="checkbox"
-              checked={readyForCanvas}
-              onChange={(e) => void handleReadyForCanvas(e.target.checked)}
-              className="mt-0.5 w-6 h-6 accent-green-600 flex-shrink-0"
-            />
-            <span>
-              <span
-                className={`block text-base font-black ${
-                  readyForCanvas ? 'text-green-800' : 'text-brand'
-                }`}
-              >
-                {readyForCanvas
-                  ? 'Ready to proceed'
-                  : 'Tick this box when you are ready to proceed'}
-              </span>
-              {/* Written when a run made one rubric. With eight, confirming "the rubric
-                  currently displayed" while the button deploys all of them is a tick box
-                  that does not describe what it authorises. */}
-              <span className="block text-sm text-gray-700 mt-1">
-                {state.rubrics.length > 1
-                  ? `No further revision is needed. All ${state.rubrics.length} rubrics are ready for Canvas.`
-                  : 'No further revision is needed. The rubric above is ready for Canvas.'}
-              </span>
-            </span>
-          </label>
-        )}
-
-        {/* What ticking the box brought in from the Google Doc. Stays until the box is unticked
-            or a new run starts — a message that vanishes on the next click is easy to miss. */}
-        {importNotice && readyForCanvas && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="mb-3 p-4 rounded-2xl border-2 border-amber-300 bg-amber-50"
-          >
-            <p className="text-sm text-amber-900">{importNotice}</p>
-          </div>
-        )}
-
         {/* Deploy Action — bottom */}
         <button
           onClick={() => {
@@ -3938,7 +3971,9 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
         >
           <ArrowRight className="w-5 h-5" />
           {onAnalyzeDeploy
-            ? "I'm ready to deploy my rubric(s) to Canvas"
+            ? state.rubrics.length > 1
+              ? "I'm ready to create these rubrics in Canvas"
+              : "I'm ready to create this rubric in Canvas"
             : 'Continue to Part 2: Convert to CSV'}
         </button>
 
@@ -3958,7 +3993,7 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
           <p id="deploy-blocked-reason" className="text-xs text-gray-600 mt-2 text-center">
             {!canAnalyzeDeploy
               ? 'Add your Gemini API key and Canvas token in Initial Setup to deploy.'
-              : 'Tick the box above to confirm the rubric is ready.'}
+              : 'Tick the box in step 2 to confirm the rubric is ready.'}
           </p>
         )}
 
