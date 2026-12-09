@@ -7,6 +7,11 @@ to find. It has the same look in the rubric screen and in the screenshot tool, w
 called "Request Changes". The **Start over from the description** button keeps its gray look and now
 has the same counter-clockwise arrow as the other Start over buttons.
 
+### A shorter review screen
+
+The tip "How do I edit the HTML version of the rubric file?" now appears only after you save the rubric
+to your computer as an .html file, so people who work in Google Docs no longer see it.
+
 ### The top banner
 
 The banner now reads just "The Canvas Rubric Creator App". You can still find which version you have

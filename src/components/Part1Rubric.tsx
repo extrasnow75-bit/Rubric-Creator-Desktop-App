@@ -2919,52 +2919,54 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
 
                   {/*
                     How to edit the saved web page, for someone who has never opened one as text.
-                    Closed until asked for, so the note stays short for the people who do not need
-                    it. The last step is about getting the edited file back in, which is the part
+                    Not on the screen at all until the file has been saved, and closed even then until
+                    asked for, so the note stays out of the way of the people who do not need it. The last step is about getting the edited file back in, which is the part
                     that cannot be worked out from the screen: it goes through the start screen,
                     and Start Over clears the rubrics from the app, so the file has to be saved
                     first.
                   */}
-                  <details className="mt-3 pt-3 border-t border-blue-200">
-                    <summary className="text-sm font-bold text-blue-900 cursor-pointer rounded focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 outline-none">
-                      How do I edit the HTML version of the rubric file?
-                    </summary>
-                    <div className="mt-2 p-3 bg-white rounded-xl text-sm text-gray-900">
-                      <ol className="list-decimal pl-5 space-y-2">
-                        <li>
-                          Find the .html file you saved on your computer. Right-click it, choose{' '}
-                          <strong>Open with</strong>, then <strong>Notepad</strong>.
-                        </li>
-                        <li>
-                          Change only the words. Leave anything inside angle brackets, such as{' '}
-                          <code>&lt;td&gt;</code> or <code>&lt;/p&gt;</code>, exactly as it is.
-                          Those control the layout.
-                        </li>
-                        <li>
-                          Choose <strong>File &gt; Save As</strong>. Keep the name ending in{' '}
-                          <strong>.html</strong>, set <strong>Save as type</strong> to{' '}
-                          <strong>All Files</strong>, and set <strong>Encoding</strong> to{' '}
-                          <strong>UTF-8</strong>.
-                        </li>
-                        <li>
-                          To upload your edited HTML file to Canvas, click the{' '}
-                          <strong>Start Over</strong> button at the top right of the window and
-                          confirm. On the start screen, choose{' '}
-                          <strong>Upload your existing draft rubrics to Canvas</strong> and pick
-                          your .html file.
-                        </li>
-                      </ol>
-                      <p className="mt-3 text-gray-700">
-                        Save your edited file before you click Start Over, because Start Over
-                        clears the rubrics from the app.
-                      </p>
-                      <p className="mt-2 text-gray-700">
-                        On a Mac, open TextEdit, turn on <strong>Settings &gt; Open and Save &gt;
-                        Display HTML files as HTML code</strong>, then open the file. Before
-                        saving, choose <strong>Format &gt; Make Plain Text</strong>.
-                      </p>
-                    </div>
-                  </details>
+                  {savedHtmlCopy && (
+                    <details className="mt-3 pt-3 border-t border-blue-200">
+                      <summary className="text-sm font-bold text-blue-900 cursor-pointer rounded focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 outline-none">
+                        How do I edit the HTML version of the rubric file?
+                      </summary>
+                      <div className="mt-2 p-3 bg-white rounded-xl text-sm text-gray-900">
+                        <ol className="list-decimal pl-5 space-y-2">
+                          <li>
+                            Find the .html file you saved on your computer. Right-click it, choose{' '}
+                            <strong>Open with</strong>, then <strong>Notepad</strong>.
+                          </li>
+                          <li>
+                            Change only the words. Leave anything inside angle brackets, such as{' '}
+                            <code>&lt;td&gt;</code> or <code>&lt;/p&gt;</code>, exactly as it is.
+                            Those control the layout.
+                          </li>
+                          <li>
+                            Choose <strong>File &gt; Save As</strong>. Keep the name ending in{' '}
+                            <strong>.html</strong>, set <strong>Save as type</strong> to{' '}
+                            <strong>All Files</strong>, and set <strong>Encoding</strong> to{' '}
+                            <strong>UTF-8</strong>.
+                          </li>
+                          <li>
+                            To upload your edited HTML file to Canvas, click the{' '}
+                            <strong>Start Over</strong> button at the top right of the window and
+                            confirm. On the start screen, choose{' '}
+                            <strong>Upload your existing draft rubrics to Canvas</strong> and pick
+                            your .html file.
+                          </li>
+                        </ol>
+                        <p className="mt-3 text-gray-700">
+                          Save your edited file before you click Start Over, because Start Over
+                          clears the rubrics from the app.
+                        </p>
+                        <p className="mt-2 text-gray-700">
+                          On a Mac, open TextEdit, turn on <strong>Settings &gt; Open and Save &gt;
+                          Display HTML files as HTML code</strong>, then open the file. Before
+                          saving, choose <strong>Format &gt; Make Plain Text</strong>.
+                        </p>
+                      </div>
+                    </details>
+                  )}
                 </div>
 
                 {/*
