@@ -61,7 +61,9 @@ describe('an edited, saved web page', () => {
   const saved = buildRubricSetHtml(rubrics, 'Wicked Problems')
 
   it('reads back every rubric exactly as saved when nothing was edited', () => {
-    expect(parseRubricsFromHtml(saved)).toEqual(rubrics)
+    expect(parseRubricsFromHtml(saved)).toEqual(
+      rubrics.map((r) => ({ ...r, fromDocument: true })),
+    )
   })
 
   it('carries a hand edit into the CSV for that rubric and changes nothing else', () => {

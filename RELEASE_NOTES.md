@@ -20,6 +20,17 @@ Things to know:
 - **Choose different rubrics from my document** appears only when your document held more than one rubric.
   It sits at the bottom of the Next steps box.
 
+### Warnings when the points do not add up
+
+- If you edit the Google Doc and its **Points** column or **Total Points** row no longer matches the
+  rating cells, the app tells you. Canvas uses only the points in the rating cells, so those other
+  figures never reach it.
+- If a criterion's ratings are not in order of points from left to right, or two ratings share the same
+  points, the app shows a yellow box. Where the fix is clear, it offers **Put the ratings in order**. If
+  you would rather fix the Google Doc yourself, click **Check my Google Doc again**.
+- The note that says your Google Doc edits were picked up is now blue. It stays yellow only when changes
+  on screen that were not yet saved to the Doc were replaced.
+
 ### The top banner
 
 The banner now reads just "The Canvas Rubric Creator App". You can still find your version in the Help

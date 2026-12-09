@@ -45,6 +45,8 @@ export interface RubricData {
   title: string
   criteria: RubricCriterion[]
   totalPoints: number
+  /** Set when the rubric was read back from a Google Doc; see src/types.ts. */
+  fromDocument?: boolean
 }
 
 export interface RubricMeta {

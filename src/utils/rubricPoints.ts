@@ -182,11 +182,94 @@ export interface PointsReport {
   everyCriterionHasWholeTotal: boolean;
   /** Band overlaps that could not be lined up mechanically, described one per entry. */
   bandProblems: string[];
+  /**
+   * Criteria whose four ratings do not run from the most points down to the fewest, left to
+   * right, described one per entry. Canvas sorts a criterion's ratings by their points, so a
+   * tie or a rating out of place shows up there in an order the document never had.
+   */
+  orderProblems: string[];
+  /**
+   * Every order problem is a pure misordering, which sorting by points settles. A tie or a
+   * rating with no number is not that: which rating should change is the person's call.
+   */
+  orderFixable: boolean;
+  /** The rubric was read back from a Google Doc, so its stated total is the Doc's own figure. */
+  fromDocument: boolean;
 }
 
 /** Whether anything in the report needs a person to look at it. */
 export function hasPointsProblem(report: PointsReport): boolean {
-  return report.totalsDisagree || report.bandProblems.length > 0;
+  return report.totalsDisagree || report.bandProblems.length > 0 || report.orderProblems.length > 0;
+}
+
+/**
+ * What is wrong with the order of one criterion's four ratings, if anything.
+ *
+ * The points run Exemplary to Unsatisfactory left to right and should only ever go down. Compared
+ * on each rating's first number, which is the value Canvas takes. Three outcomes, in this order
+ * of precedence because each makes the next one meaningless: a rating with no number, a tie, and
+ * a plain misordering. Only the last has one right answer.
+ */
+function orderIssue(
+  criterion: RubricCriterion,
+): { message: string; fixable: boolean } | null {
+  const points = RATING_KEYS.map((key) => readTop(criterion[key]?.points ?? ''));
+  const name = `"${criterion.category}"`;
+
+  const blank = points.findIndex((value) => value === null);
+  if (blank !== -1) {
+    return {
+      message: `${name}: ${RATING_LABELS[blank]} has no points number, so its place among the ratings cannot be checked.`,
+      fixable: false,
+    };
+  }
+
+  const values = points as number[];
+  for (let i = 0; i < values.length; i++) {
+    for (let j = i + 1; j < values.length; j++) {
+      if (values[i] === values[j]) {
+        return {
+          message:
+            `${name}: ${RATING_LABELS[i]} and ${RATING_LABELS[j]} are both ${values[i]} points. ` +
+            `Canvas lists ratings by points, highest first, so it may show them in a different order from the document.`,
+          fixable: false,
+        };
+      }
+    }
+  }
+
+  const descending = values.every((value, i) => i === 0 || values[i - 1] > value);
+  if (descending) return null;
+
+  return {
+    message: `${name}: the points run ${values.join(', ')} from ${RATING_LABELS[0]} to ${RATING_LABELS[3]}. They should go down from left to right.`,
+    fixable: true,
+  };
+}
+
+/**
+ * Put each misordered criterion's ratings in order of points, wording moving with its points.
+ *
+ * Only criteria that are a pure misordering are touched; one with a tie or a blank is left as it
+ * is, because there is no single correct arrangement to move it to.
+ */
+export function reorderRatingsByPoints(rubric: RubricData): RubricData {
+  const criteria = (rubric.criteria ?? []).map((criterion) => {
+    const issue = orderIssue(criterion);
+    if (!issue || !issue.fixable) return criterion;
+
+    const sorted = RATING_KEYS.map((key) => criterion[key]).sort(
+      (a, b) => (readTop(b.points) as number) - (readTop(a.points) as number),
+    );
+    return {
+      ...criterion,
+      exemplary: sorted[0],
+      proficient: sorted[1],
+      developing: sorted[2],
+      unsatisfactory: sorted[3],
+    };
+  });
+  return { ...rubric, criteria };
 }
 
 /**
@@ -223,6 +306,10 @@ export function checkRubricPoints(rubric: RubricData): PointsReport {
 
   const totalsDisagree = criteria.length > 0 && intended !== actual;
 
+  const orderIssues = criteria
+    .map(orderIssue)
+    .filter((issue): issue is { message: string; fixable: boolean } => issue !== null);
+
   return {
     actual,
     intended,
@@ -233,6 +320,9 @@ export function checkRubricPoints(rubric: RubricData): PointsReport {
       criteria.length > 1 &&
       criteria.every((c) => leadingPoints(c.exemplary) === intended),
     bandProblems,
+    orderProblems: orderIssues.map((issue) => issue.message),
+    orderFixable: orderIssues.length > 0 && orderIssues.every((issue) => issue.fixable),
+    fromDocument: rubric?.fromDocument === true,
   };
 }
 

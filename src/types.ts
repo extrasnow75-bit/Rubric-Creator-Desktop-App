@@ -91,6 +91,12 @@ export interface RubricData {
   title: string;
   criteria: RubricCriterion[];
   totalPoints: number;
+  /**
+   * Set when the rubric was read back from a Google Doc. Its `totalPoints` is then the Doc's own
+   * figure (the Total Points row, or the Points column added up), not a total the app asked for,
+   * and the warning about a mismatch says so.
+   */
+  fromDocument?: boolean;
 }
 
 /** A Google Doc this app wrote, and enough about it to write to it again. */

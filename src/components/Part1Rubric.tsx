@@ -81,6 +81,7 @@ import {
 import {
   checkRubricPoints,
   repairRatingBands,
+  reorderRatingsByPoints,
   rubricsWithPointsProblems,
   settleStatedTotal,
 } from '../utils/rubricPoints';
@@ -269,7 +270,15 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
     the box rather than beside it, so it was easy never to see. Cleared when the box is unticked
     or a new run starts, because after either it no longer describes the screen.
   */
-  const [importNotice, setImportNotice] = useState<string | null>(null);
+  /**
+   * What reading the Google Doc brought in. `info` is the ordinary case (the user edited the Doc
+   * and it was picked up); `warn` is the case where on-screen work that had not reached the Doc
+   * was replaced, which is the one thing here worth a second look.
+   */
+  const [importNotice, setImportNotice] = useState<{
+    text: string;
+    tone: 'info' | 'warn';
+  } | null>(null);
   /*
     True once the rubrics have been saved to this computer as an .html file. It decides whether
     the deploy card tells the person that editing that file by hand needs the upload route
@@ -1554,20 +1563,18 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
             that reason.
           */
           /*
-            Short on purpose: the longer wording explained the mechanism and left people unsure
-            what they were being asked. It says that an edit was found, when, and which title the
-            document now carries, since the timestamp in that title may have moved too.
+            Short on purpose. The Doc's title is not repeated here: it is on the Step 1 Google Doc
+            card, and the title's timestamp moving is not something anyone needs told twice.
           */
-          const currentTitle = refreshedDoc?.name ?? state.savedDoc?.name;
-          setImportNotice(
-            `Manual edit detected${stamp ? ` at ${stamp}` : ''}. ` +
-              `Time stamp in Google Doc title may have changed.` +
-              (currentTitle ? ` Current Google Doc title: ${currentTitle}.` : '') +
+          setImportNotice({
+            text:
+              `Your edits to the Google Doc${stamp ? ` at ${stamp}` : ''} have been picked up.` +
               (hadUnsavedWork
-                ? ` Changes that were on screen but not yet saved to the document have been ` +
-                  `replaced. Google Docs keeps every earlier version under File → Version history.`
+                ? ` Changes on screen that weren't yet saved to the Doc were replaced. ` +
+                  `Google Docs keeps earlier versions under File → Version history.`
                 : ''),
-          );
+            tone: hadUnsavedWork ? 'warn' : 'info',
+          });
         }
         if (missing.length > 0) setError(describeMissing(missing));
         /* Screen and document now agree, so there is nothing to write back. */
@@ -1812,6 +1819,39 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
     updateRubricAt(state.activeRubricIndex, repairRatingBands(next).rubric);
     setReadyForCanvas(false);
     setShowDeployCard(false);
+  };
+
+  /** Put misordered ratings in order of points; the wording moves with its points. */
+  const handleFixOrder = () => {
+    if (!state.rubric) return;
+    const next = reorderRatingsByPoints(state.rubric);
+    if (next === state.rubric) return;
+    updateRubricAt(state.activeRubricIndex, next);
+    setReadyForCanvas(false);
+    setShowDeployCard(false);
+  };
+
+  /**
+   * Read the Google Doc again on request, for someone who fixed the numbers there.
+   *
+   * Ticking the readiness box already does this, but it is a poor way to ask: it is a statement
+   * about being finished, and a person looking at a warning has not finished. The document is
+   * read in full when the app holds nothing it lacks. Where on-screen changes have not reached
+   * the Doc, the screen's version is kept for any rubric the Doc has not moved on, so a re-check
+   * cannot quietly discard work.
+   */
+  const handleRecheckDoc = async (): Promise<string | null> => {
+    const before = rubricsFingerprint(currentRubrics());
+    const { rubrics, message } = await refreshFromDoc({
+      force: true,
+      protectLocal: !docIsCurrent,
+    });
+    if (message) return message;
+    if (!rubrics) return 'The Google Doc could not be read just now. Try again in a moment.';
+    if (rubricsFingerprint(rubrics) === before) return 'Read your Google Doc again.';
+    setReadyForCanvas(false);
+    setShowDeployCard(false);
+    return 'Your Google Doc edits have been picked up.';
   };
 
   /** Rubrics with something typed — what "Apply changes" will run, once it is confirmed. */
@@ -2245,17 +2285,18 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
 
   return (
     <div className="flex flex-col items-center justify-center py-8">
-      {/* About Phase 1 - Above Main Section */}
-      <div className="bg-white border border-gray-200 rounded-2xl p-5 mb-6 max-w-2xl w-full">
-        <h3 className="text-sm font-black text-gray-900 mb-1">
-          {editing ? 'About editing rubrics' : 'About Phase 1'}
-        </h3>
-        <p className="text-sm text-gray-700">
-          {editing
-            ? 'Choose a rubric document you already have, from this computer or from Google Drive. The app lists the rubrics in it and reads the ones you tick, so you can ask for changes in your own words. A document opened from Google Drive can be updated in place afterwards — the same file, under the same link — and anything else is saved as a new file or sent straight to Canvas.'
-            : 'Paste or upload an assignment description, or a screenshot of a rubric you already have. The app drafts a rubric you can edit, then opens it as a Google Doc or saves it to this computer. Part 2 turns it into a Canvas CSV, and Part 3 sends it to your course.'}
-        </p>
-      </div>
+      {/*
+        Only the description route has this card. The edit route's equivalent said, in three
+        sentences, what the document tabs, the rubric list and the review screen already show.
+      */}
+      {!editing && (
+        <div className="bg-white border border-gray-200 rounded-2xl p-5 mb-6 max-w-2xl w-full">
+          <h3 className="text-sm font-black text-gray-900 mb-1">About Phase 1</h3>
+          <p className="text-sm text-gray-700">
+            Paste or upload an assignment description, or a screenshot of a rubric you already have. The app drafts a rubric you can edit, then opens it as a Google Doc or saves it to this computer. Part 2 turns it into a Canvas CSV, and Part 3 sends it to your course.
+          </p>
+        </div>
+      )}
 
       <div className="bg-white p-10 rounded-3xl shadow-2xl border border-gray-100 w-full max-w-2xl transition-all duration-300">
         {!state.rubric ? (
@@ -2265,7 +2306,7 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
             </h2>
             <p className="text-gray-600 font-medium mb-8">
               {editing
-                ? 'Choose the rubric document you want to change. The app lists the rubrics in it, and reads only the ones you tick.'
+                ? 'Choose the rubric document you want to change.'
                 : "Specify the type of rubric you'd like and then paste or upload an assignment description."}
             </p>
 
@@ -2855,6 +2896,8 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                       if (!state.rubric) return;
                       updateRubricAt(state.activeRubricIndex, settleStatedTotal(state.rubric));
                     }}
+                    onFixOrder={activeReport.orderFixable ? handleFixOrder : undefined}
+                    onRecheckDoc={hasLiveDoc ? handleRecheckDoc : undefined}
                   />
                 )}
 
@@ -3597,9 +3640,9 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                         <h5 className="text-sm font-black text-blue-900">When your edits are complete</h5>
                         {hasLiveDoc ? (
                           <p className="text-sm text-blue-900 mt-1">
-                            Edits you make in the Google Doc are picked up when you tick "ready to
-                            proceed" in step 3. That same tick saves any changes made here into the Doc
-                            first. Google Docs keeps earlier versions under File → Version history.
+                            Edits you make in the Google Doc are picked up when you click the tickbox in
+                            Step 3. That same tick saves any changes made here into the Doc first.
+                            Google Docs keeps earlier versions under File → Version history.
                           </p>
                         ) : (
                           <p className="text-sm text-blue-900 mt-1">
@@ -3772,8 +3815,8 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
               <div className="min-w-0">
                 <p className="text-sm font-bold text-amber-900">
                   {flaggedRubrics.length === 1
-                    ? 'One rubric is not worth the points it was asked for'
-                    : `${flaggedRubrics.length} rubrics are not worth the points they were asked for`}
+                    ? 'One rubric has a points problem'
+                    : `${flaggedRubrics.length} rubrics have a points problem`}
                 </p>
                 {/* The figures, not just the names. Someone told only that a rubric is wrong goes
                     looking for the problem in the document, where there is now nothing to find —
@@ -3784,8 +3827,12 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                     <li key={i} className="text-sm text-amber-900">
                       <strong>{rubric.title}</strong>
                       {report.totalsDisagree
-                        ? ` — worth ${report.actual} points, asked for ${report.intended}.`
-                        : ' — its point ranges overlap.'}
+                        ? report.fromDocument
+                          ? ` — the Google Doc says ${report.intended} points, the ratings add up to ${report.actual}.`
+                          : ` — worth ${report.actual} points, asked for ${report.intended}.`
+                        : report.orderProblems.length > 0
+                          ? ' — its ratings are not in order of points.'
+                          : ' — its point ranges overlap.'}
                     </li>
                   ))}
                 </ul>
@@ -3967,9 +4014,19 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
           <div
             role="status"
             aria-live="polite"
-            className="mb-3 p-4 rounded-2xl border-2 border-amber-300 bg-amber-50"
+            className={`mb-3 p-4 rounded-2xl border-2 ${
+              importNotice.tone === 'warn'
+                ? 'border-amber-300 bg-amber-50'
+                : 'border-blue-200 bg-blue-50'
+            }`}
           >
-            <p className="text-sm text-amber-900">{importNotice}</p>
+            <p
+              className={`text-sm ${
+                importNotice.tone === 'warn' ? 'text-amber-900' : 'text-blue-900'
+              }`}
+            >
+              {importNotice.text}
+            </p>
           </div>
         )}
 

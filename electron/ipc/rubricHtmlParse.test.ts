@@ -38,7 +38,7 @@ const rubric: RubricData = {
 describe('parseRubricsFromHtml', () => {
   it('reads back a rubric exactly as it was written', () => {
     const [read] = parseRubricsFromHtml(buildRubricHtml(rubric))
-    expect(read).toEqual(rubric)
+    expect(read).toEqual({ ...rubric, fromDocument: true })
   })
 
   it('reads back every rubric in a set, in order, with their own titles', () => {
@@ -50,7 +50,10 @@ describe('parseRubricsFromHtml', () => {
       'Part 1: Systems Analysis',
       'Part 2: Ethical Frameworks',
     ])
-    expect(read).toEqual([rubric, second])
+    expect(read).toEqual([
+      { ...rubric, fromDocument: true },
+      { ...second, fromDocument: true },
+    ])
   })
 
   /*
@@ -77,7 +80,9 @@ describe('parseRubricsFromHtml', () => {
       ],
       totalPoints: 10,
     }
-    expect(parseRubricsFromHtml(buildRubricHtml(awkward))).toEqual([awkward])
+    expect(parseRubricsFromHtml(buildRubricHtml(awkward))).toEqual([
+      { ...awkward, fromDocument: true },
+    ])
   })
 
   /*
@@ -163,6 +168,7 @@ describe('parseRubricsFromHtml', () => {
           },
         ],
         totalPoints: 26,
+        fromDocument: true,
       },
     ])
   })
@@ -242,5 +248,31 @@ describe('parseRubricsFromHtml', () => {
       '<tr><td colspan="5">Total Points</td><td>0 points</td></tr>' +
       '</table>'
     expect(() => parseRubricsFromHtml(empty)).toThrow(/no criteria/)
+  })
+
+  describe('the Total Points row and the Points column', () => {
+    /*
+      Canvas takes each criterion's value from its Exemplary rating and never sees the Points
+      column or the Total Points row. A person who edits one of those has changed nothing Canvas
+      will receive, so the figure they typed is kept as the rubric's stated total, which lets the
+      points check say so.
+    */
+    it('keeps an edited Total Points figure that no longer matches the ratings', () => {
+      const html = buildRubricHtml(rubric).replace(/(Total Points[\s\S]*?<td[^>]*>[\s\S]*?)(\d+)( points)/i, '$140$3')
+      const [read] = parseRubricsFromHtml(html)
+      expect(read.totalPoints).toBe(40)
+      expect(read.fromDocument).toBe(true)
+    })
+
+    it('keeps an edited Points cell that no longer matches the ratings', () => {
+      const html = buildRubricHtml(rubric).replace('26 points', '30 points')
+      const [read] = parseRubricsFromHtml(html)
+      expect(read.totalPoints).not.toBe(rubric.totalPoints)
+    })
+
+    it('stays consistent when nothing was edited', () => {
+      const [read] = parseRubricsFromHtml(buildRubricHtml(rubric))
+      expect(read.totalPoints).toBe(rubric.totalPoints)
+    })
   })
 })

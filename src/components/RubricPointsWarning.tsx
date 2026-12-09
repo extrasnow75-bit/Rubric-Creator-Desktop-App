@@ -12,6 +12,13 @@ interface Props {
   onDivideEvenly: () => void;
   /** Accept the criteria as drafted and bring the stated total in line with them. */
   onKeepActual: () => void;
+  /** Put misordered ratings in order of points. Omitted when no order problem has one answer. */
+  onFixOrder?: () => void;
+  /**
+   * Read the Google Doc again, for someone who fixes the numbers there. Resolves with a message
+   * to show. Omitted when there is no Google Doc to read.
+   */
+  onRecheckDoc?: () => Promise<string | null>;
 }
 
 /**
@@ -38,17 +45,38 @@ export const RubricPointsWarning: React.FC<Props> = ({
   onSplitByImportance,
   onDivideEvenly,
   onKeepActual,
+  onFixOrder,
+  onRecheckDoc,
 }) => {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
-  if (!report.totalsDisagree && report.bandProblems.length === 0) return null;
+  if (!report.totalsDisagree && report.bandProblems.length === 0 && report.orderProblems.length === 0) {
+    /* Mounted empty above so the result of a re-check is still announced once the problem is gone. */
+    return note ? (
+      <div role="status" aria-live="polite" className="mb-6 flex items-start gap-2 p-4 bg-blue-50 border border-blue-200 rounded-2xl text-sm text-blue-900">
+        <Info className="w-4 h-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+        {note}
+      </div>
+    ) : null;
+  }
 
   const askForSplit = async () => {
     setBusy(true);
     setNote(null);
     try {
       setNote(await onSplitByImportance());
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const recheck = async () => {
+    if (!onRecheckDoc) return;
+    setBusy(true);
+    setNote(null);
+    try {
+      setNote(await onRecheckDoc());
     } finally {
       setBusy(false);
     }
@@ -64,25 +92,31 @@ export const RubricPointsWarning: React.FC<Props> = ({
         {report.totalsDisagree && (
           <>
             <h4 className="text-sm font-bold text-amber-900">
-              This rubric is worth {report.actual} points, not the {report.intended} you asked for.
+              {report.fromDocument
+                ? `The Google Doc says ${report.intended} points, but the ratings add up to ${report.actual}.`
+                : `This rubric is worth ${report.actual} points, not the ${report.intended} you asked for.`}
             </h4>
             <p className="mt-1 text-sm text-amber-900">
-              {report.everyCriterionHasWholeTotal
-                ? `Each of its ${report.criteriaCount} criteria was given the full ${report.intended} points instead of a share of them.`
-                : `Its ${report.criteriaCount} criteria add up to ${report.actual}.`}{' '}
-              The wording is fine — only the numbers are wrong.
+              {report.fromDocument
+                ? `Canvas uses the points in the rating cells, not the Points column or the Total Points row, so it will create this rubric worth ${report.actual}.`
+                : report.everyCriterionHasWholeTotal
+                  ? `Each of its ${report.criteriaCount} criteria was given the full ${report.intended} points instead of a share of them.`
+                  : `Its ${report.criteriaCount} criteria add up to ${report.actual}.`}{' '}
+              {report.fromDocument ? '' : 'The wording is fine — only the numbers are wrong.'}
             </p>
 
             <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={askForSplit}
-                disabled={busy}
-                className={`${quiet} border-2 border-amber-500 font-bold flex items-center gap-2`}
-              >
-                {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                {busy ? 'Asking…' : `Split ${report.intended} points by importance`}
-              </button>
+              {!report.fromDocument && (
+                <button
+                  type="button"
+                  onClick={askForSplit}
+                  disabled={busy}
+                  className={`${quiet} border-2 border-amber-500 font-bold flex items-center gap-2`}
+                >
+                  {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                  {busy ? 'Asking…' : `Split ${report.intended} points by importance`}
+                </button>
+              )}
               {/*
                 Two labels for one action, because the same proportional rescale means different
                 things depending on what it starts from. Where every criterion holds the whole
@@ -103,8 +137,9 @@ export const RubricPointsWarning: React.FC<Props> = ({
             </div>
 
             <p className="mt-2 text-xs text-amber-800">
-              The first asks the AI to weight the criteria by importance and takes a few seconds.
-              The other two are instant. None of them changes any wording.
+              {report.fromDocument
+                ? 'Neither option changes any wording. You can also fix the numbers in the Google Doc yourself.'
+                : 'The first asks the AI to weight the criteria by importance and takes a few seconds. The other two are instant. None of them changes any wording.'}
             </p>
           </>
         )}
@@ -117,6 +152,45 @@ export const RubricPointsWarning: React.FC<Props> = ({
               </li>
             ))}
           </ul>
+        )}
+
+        {report.orderProblems.length > 0 && (
+          <div className={report.totalsDisagree || report.bandProblems.length > 0 ? 'mt-3' : ''}>
+            <h4 className="text-sm font-bold text-amber-900">
+              Some ratings are not in order of points.
+            </h4>
+            <ul className="mt-1 space-y-1">
+              {report.orderProblems.map((problem, i) => (
+                <li key={i} className="text-sm text-amber-900">
+                  {problem}
+                </li>
+              ))}
+            </ul>
+            {report.orderFixable && onFixOrder ? (
+              <div className="mt-3">
+                <button type="button" onClick={onFixOrder} disabled={busy} className={`${quiet} border-2 border-amber-500 font-bold`}>
+                  Put the ratings in order
+                </button>
+                <p className="mt-2 text-xs text-amber-800">
+                  Each rating's wording moves with its points. Nothing else changes.
+                </p>
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-amber-800">
+                The app cannot tell which rating should change. Change the points
+                {onRecheckDoc ? ' in the Google Doc, then check it again.' : ' with Ask Gemini, or in your file.'}
+              </p>
+            )}
+          </div>
+        )}
+
+        {onRecheckDoc && (
+          <div className="mt-3">
+            <button type="button" onClick={recheck} disabled={busy} className={`${quiet} font-medium flex items-center gap-2`}>
+              {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+              {busy ? 'Reading…' : 'Check my Google Doc again'}
+            </button>
+          </div>
         )}
 
         {/* Mounted empty so the outcome of the AI call is announced, not just drawn. */}

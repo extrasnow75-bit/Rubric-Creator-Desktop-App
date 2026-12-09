@@ -3,6 +3,7 @@ import {
   checkRubricPoints,
   hasPointsProblem,
   readBand,
+  reorderRatingsByPoints,
   repairRatingBands,
   rubricsWithPointsProblems,
   settleStatedTotal,
@@ -263,7 +264,7 @@ describe('checkRubricPoints', () => {
 
 describe('rubricsWithPointsProblems', () => {
   it('picks out only the rubrics that need looking at, with their figures', () => {
-    const flagged = rubricsWithPointsProblems([part5, part2]);
+    const flagged = rubricsWithPointsProblems([repairRatingBands(part5).rubric, part2]);
 
     expect(flagged).toHaveLength(1);
     expect(flagged[0].rubric.title).toBe('Part 2: The Internal Compass');
@@ -308,5 +309,83 @@ describe('settleStatedTotal', () => {
 
   it('leaves an already-consistent rubric alone', () => {
     expect(settleStatedTotal(part5).totalPoints).toBe(100);
+  });
+});
+
+describe('rating order', () => {
+  const ordered = rubric('Ordered', [criterion('Clarity', ['4', '3', '2', '1'], 4)], 4);
+
+  it('is quiet when points fall from left to right', () => {
+    const report = checkRubricPoints(ordered);
+    expect(report.orderProblems).toEqual([]);
+    expect(hasPointsProblem(report)).toBe(false);
+  });
+
+  it('names a tie and offers no automatic fix, as with Exemplary and Developing both 2', () => {
+    const tied = rubric('Tied', [criterion('Country Selection', ['2', '2', '2', '1'], 2)], 2);
+    const report = checkRubricPoints(tied);
+
+    expect(report.orderProblems).toHaveLength(1);
+    expect(report.orderProblems[0]).toContain('Exemplary and Proficient are both 2 points');
+    expect(report.orderFixable).toBe(false);
+    expect(hasPointsProblem(report)).toBe(true);
+  });
+
+  it('flags a rating with no number and offers no automatic fix', () => {
+    const blank = rubric('Blank', [criterion('Clarity', ['4', '', '2', '1'], 4)], 4);
+    const report = checkRubricPoints(blank);
+
+    expect(report.orderProblems[0]).toContain('Proficient has no points number');
+    expect(report.orderFixable).toBe(false);
+  });
+
+  it('flags a plain misordering and can put it right, wording moving with its points', () => {
+    const swapped = rubric('Swapped', [criterion('Clarity', ['3', '4', '2', '1'], 3)], 3);
+    swapped.criteria[0].exemplary.text = 'three-point wording';
+    swapped.criteria[0].proficient.text = 'four-point wording';
+
+    const report = checkRubricPoints(swapped);
+    expect(report.orderProblems).toHaveLength(1);
+    expect(report.orderFixable).toBe(true);
+
+    const fixed = reorderRatingsByPoints(swapped);
+    expect(fixed.criteria[0].exemplary).toEqual({ text: 'four-point wording', points: '4' });
+    expect(fixed.criteria[0].proficient).toEqual({ text: 'three-point wording', points: '3' });
+    expect(checkRubricPoints(fixed).orderProblems).toEqual([]);
+  });
+
+  it('leaves a tied criterion alone when fixing the others', () => {
+    const mixed = rubric(
+      'Mixed',
+      [
+        criterion('Swapped', ['3', '4', '2', '1'], 3),
+        criterion('Tied', ['2', '2', '1', '0'], 2),
+      ],
+      5,
+    );
+    const fixed = reorderRatingsByPoints(mixed);
+
+    expect(fixed.criteria[1]).toEqual(mixed.criteria[1]);
+    expect(checkRubricPoints(fixed).orderFixable).toBe(false);
+  });
+
+  it('reads the first number of a range, which is the value Canvas takes', () => {
+    const ranges = rubric('Ranges', [criterion('Clarity', ['20-16', '15-11', '10-6', '5-0'], 20)], 20);
+    expect(checkRubricPoints(ranges).orderProblems).toEqual([]);
+  });
+});
+
+describe('a rubric read back from a Google Doc', () => {
+  it('says the Doc, not the user, stated the total', () => {
+    const fromDoc: RubricData = {
+      ...rubric('Doc', [criterion('Clarity', ['4', '3', '2', '1'], 4)], 10),
+      fromDocument: true,
+    };
+    const report = checkRubricPoints(fromDoc);
+
+    expect(report.totalsDisagree).toBe(true);
+    expect(report.fromDocument).toBe(true);
+    expect(report.intended).toBe(10);
+    expect(report.actual).toBe(4);
   });
 });

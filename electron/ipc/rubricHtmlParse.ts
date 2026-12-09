@@ -142,6 +142,12 @@ function parseRating(cellHtml: string): RubricRating {
   return { points: '', text: lines.join(' ') }
 }
 
+/** The first number in a rating's points, or 0 when it has none. */
+function leadingNumber(points: string): number {
+  const match = points.match(/\d+(?:\.\d+)?/)
+  return match ? Number(match[0]) : 0
+}
+
 /** The number in "26 points", or in "26". */
 function parsePointsCell(cellHtml: string): number {
   const match = cellText(cellHtml).match(/\d+(?:\.\d+)?/)
@@ -235,15 +241,32 @@ export function parseRubricsFromHtml(html: string): RubricData[] {
       )
     }
 
+    /*
+      The Doc's own figure for the rubric's worth, kept so a mismatch can be reported.
+
+      Canvas never sees either the Points column or the Total Points row: it takes each criterion's
+      value from its Exemplary rating. So a person who edits one of those cells and not the ratings
+      has changed nothing Canvas will receive, and has no way to know it. Both are read here, and
+      whichever one disagrees with the ratings becomes the stated total, which makes the existing
+      "worth X, not Y" check fire. When both agree with the ratings, or there is no Total row, it
+      is the Points column added up, as before.
+    */
+    const ratingsTotal = criteria.reduce((sum, c) => sum + leadingNumber(c.exemplary.points), 0)
+    const columnTotal = criteria.reduce((sum, c) => sum + c.totalPoints, 0)
+    const totalRow = rows.slice(headerAt + 1).find(isTotalRow)
+    const rowTotal =
+      totalRow && /\d/.test(cellText(totalRow[totalRow.length - 1]))
+        ? parsePointsCell(totalRow[totalRow.length - 1])
+        : null
+    const stated = [columnTotal, ...(rowTotal === null ? [] : [rowTotal])].find(
+      (figure) => figure !== ratingsTotal,
+    )
+
     rubrics.push({
       title: lastHeading,
       criteria,
-      /*
-        Added up from the criteria rather than read from the Total Points row, for the reason
-        rubricHtml.ts states on the way out: only the rating strings reach Canvas, so a total
-        taken from anywhere else is a second number free to disagree with the rubric.
-      */
-      totalPoints: criteria.reduce((sum, c) => sum + c.totalPoints, 0),
+      totalPoints: stated ?? columnTotal,
+      fromDocument: true,
     })
     lastHeading = ''
   }
