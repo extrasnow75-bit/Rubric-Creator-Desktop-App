@@ -49,3 +49,18 @@ export function siteOf(courseUrl: string): string {
   }
   return DEFAULT_SITE
 }
+
+/** The site and course number in a course address, or null when it names no course. */
+export function courseRefOf(courseUrl: string): { host: string; id: string } | null {
+  const match = String(courseUrl ?? '')
+    .trim()
+    .match(/^https?:\/\/([^/?#]+)\/courses\/(\d+)/i)
+  return match ? { host: match[1].toLowerCase(), id: match[2] } : null
+}
+
+/** Whether two course addresses name the same course on the same site. */
+export function sameCourse(a: string, b: string): boolean {
+  const left = courseRefOf(a)
+  const right = courseRefOf(b)
+  return !!left && !!right && left.host === right.host && left.id === right.id
+}

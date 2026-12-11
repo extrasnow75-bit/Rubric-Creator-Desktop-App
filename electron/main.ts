@@ -10,7 +10,7 @@ import {
   geminiKeyStatus,
   type CredentialStatus,
 } from './ipc/credentials'
-import { pushRubric, verifyToken, getCourseName, listCourses } from './ipc/canvas'
+import { pushRubric, verifyToken, getCourseName, listCourses, listCourseRubrics } from './ipc/canvas'
 import { normalizeSite } from './ipc/courseList'
 import { parseCourseUrl } from './ipc/canvasUtils'
 import { checkRepair } from './ipc/csvRepair'
@@ -359,6 +359,34 @@ ipcMain.handle('canvas:listCourses', async (e, args: { site: string }) => {
   }
   return listCourses(origin)
 })
+
+// Reads the rubrics out of one course, so they can be edited here. Sends the token to the course's
+// site, so it follows the same rule as listing courses: only the saved host, or one the user has
+// just approved natively. Read-only: nothing is created or changed in Canvas.
+ipcMain.handle('canvas:listRubrics', async (e, args: { courseUrl: string }) => {
+  const ref = typeof args?.courseUrl === 'string' ? parseCourseUrl(args.courseUrl) : null
+  if (!ref) {
+    return {
+      ok: false as const,
+      message:
+        'That is not a recognised Canvas course URL. It should look like ' +
+        'https://yourschool.instructure.com/courses/12345 — choose a course from the list or paste a link from inside it.',
+    }
+  }
+  const currentUrl = readSettings().canvasCourseUrl
+  const currentHost = currentUrl ? parseCourseUrl(currentUrl)?.host : undefined
+  if (ref.host !== currentHost && !approvedHosts.has(ref.host)) {
+    if (!(await confirmCanvasHost(BrowserWindow.fromWebContents(e.sender), ref.host, 'courses'))) {
+      return {
+        ok: false as const,
+        cancelled: true as const,
+        message: 'You chose not to send your Canvas token to that site, so no rubrics were read.',
+      }
+    }
+  }
+  return listCourseRubrics(ref)
+})
+
 ipcMain.handle(
   'canvas:pushRubric',
   (_e, args: { csvContent: string; courseUrl?: string; jobId?: string }) =>

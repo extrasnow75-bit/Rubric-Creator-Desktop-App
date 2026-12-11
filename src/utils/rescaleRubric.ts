@@ -30,6 +30,17 @@ export function leadingPoints(rating: RubricRating): number {
   return match ? Number(match[0]) : 0;
 }
 
+/**
+ * A rating level the rubric does not have: text "N/A" and no points.
+ *
+ * The app always holds four levels per criterion, so a criterion with fewer leaves the spare slots
+ * like this. Such a slot is skipped when the CSV is built and when ratings are checked for order,
+ * so a three-level rubric goes to Canvas as a three-level rubric.
+ */
+export function isAbsentRating(rating: RubricRating): boolean {
+  return (rating?.points ?? '').trim() === '' && /^n\/?a$/i.test((rating?.text ?? '').trim());
+}
+
 /** How a criterion is recognised across an edit: its name, ignoring case and stray spacing. */
 export function criterionKey(criterion: RubricCriterion): string {
   return (criterion.category ?? '').trim().toLowerCase();

@@ -1,5 +1,5 @@
 import type { RubricData, RubricCriterion } from '../types';
-import { canvasTotal, leadingPoints } from './rescaleRubric';
+import { canvasTotal, isAbsentRating, leadingPoints } from './rescaleRubric';
 
 /**
  * Deterministic checks on a rubric's numbers.
@@ -213,13 +213,17 @@ export function hasPointsProblem(report: PointsReport): boolean {
 function orderIssue(
   criterion: RubricCriterion,
 ): { message: string; fixable: boolean } | null {
-  const points = RATING_KEYS.map((key) => readTop(criterion[key]?.points ?? ''));
   const name = `"${criterion.category}"`;
+  // A level the rubric does not have (see isAbsentRating) takes no part in the order.
+  const present = RATING_KEYS.map((key, slot) => ({ slot, rating: criterion[key] })).filter(
+    ({ rating }) => !isAbsentRating(rating),
+  );
+  const points = present.map(({ rating }) => readTop(rating?.points ?? ''));
 
   const blank = points.findIndex((value) => value === null);
   if (blank !== -1) {
     return {
-      message: `${name}: ${RATING_LABELS[blank]} has no points number, so its place among the ratings cannot be checked.`,
+      message: `${name}: ${RATING_LABELS[present[blank].slot]} has no points number, so its place among the ratings cannot be checked.`,
       fixable: false,
     };
   }
@@ -230,7 +234,7 @@ function orderIssue(
       if (values[i] === values[j]) {
         return {
           message:
-            `${name}: ${RATING_LABELS[i]} and ${RATING_LABELS[j]} are both ${values[i]} points. ` +
+            `${name}: ${RATING_LABELS[present[i].slot]} and ${RATING_LABELS[present[j].slot]} are both ${values[i]} points. ` +
             `Canvas lists ratings by points, highest first, so it may show them in a different order from the document.`,
           fixable: false,
         };
@@ -242,7 +246,7 @@ function orderIssue(
   if (descending) return null;
 
   return {
-    message: `${name}: the points run ${values.join(', ')} from ${RATING_LABELS[0]} to ${RATING_LABELS[3]}. They should go down from left to right.`,
+    message: `${name}: the points run ${values.join(', ')} from ${RATING_LABELS[present[0].slot]} to ${RATING_LABELS[present[present.length - 1].slot]}. They should go down from left to right.`,
     fixable: true,
   };
 }
@@ -258,16 +262,15 @@ export function reorderRatingsByPoints(rubric: RubricData): RubricData {
     const issue = orderIssue(criterion);
     if (!issue || !issue.fixable) return criterion;
 
-    const sorted = RATING_KEYS.map((key) => criterion[key]).sort(
-      (a, b) => (readTop(b.points) as number) - (readTop(a.points) as number),
-    );
-    return {
-      ...criterion,
-      exemplary: sorted[0],
-      proficient: sorted[1],
-      developing: sorted[2],
-      unsatisfactory: sorted[3],
-    };
+    const slots = RATING_KEYS.filter((key) => !isAbsentRating(criterion[key]));
+    const sorted = slots
+      .map((key) => criterion[key])
+      .sort((a, b) => (readTop(b.points) as number) - (readTop(a.points) as number));
+    const next = { ...criterion };
+    slots.forEach((key, i) => {
+      next[key] = sorted[i];
+    });
+    return next;
   });
   return { ...rubric, criteria };
 }

@@ -191,7 +191,7 @@ export const Dashboard: React.FC = () => {
   const analyzeRef = useRef<HTMLDivElement>(null);
 
   // ── Phase 1 inline mode ──
-  const [phase1Mode, setPhase1Mode] = useState<'none' | 'rubric' | 'screenshot' | 'edit'>(
+  const [phase1Mode, setPhase1Mode] = useState<'none' | 'rubric' | 'screenshot' | 'edit' | 'extract'>(
     'none',
   );
   /**
@@ -407,7 +407,7 @@ export const Dashboard: React.FC = () => {
   };
 
   /** The four doors on the opening screen. */
-  type Route = 'draft' | 'screenshot' | 'edit' | 'deploy';
+  type Route = 'draft' | 'extract' | 'screenshot' | 'edit' | 'deploy';
 
   /** Which card's route is on screen, or null when the four cards stand alone. */
   const openRoute: Route | null = routeCollapsed
@@ -416,11 +416,13 @@ export const Dashboard: React.FC = () => {
       ? 'deploy'
       : phase1Mode === 'rubric'
         ? 'draft'
-        : phase1Mode === 'screenshot'
-          ? 'screenshot'
-          : phase1Mode === 'edit'
-            ? 'edit'
-            : null;
+        : phase1Mode === 'extract'
+          ? 'extract'
+          : phase1Mode === 'screenshot'
+            ? 'screenshot'
+            : phase1Mode === 'edit'
+              ? 'edit'
+              : null;
 
   /**
    * Take one of the three routes off the opening screen.
@@ -447,7 +449,9 @@ export const Dashboard: React.FC = () => {
     handleDraftRubricChange('no');
     // No scroll here: the effect watching phase1Mode already reveals the same element after the
     // same delay, and does it with a cancellable timer. A second one only risks fighting it.
-    setPhase1Mode(route === 'draft' ? 'rubric' : route === 'edit' ? 'edit' : 'screenshot');
+    setPhase1Mode(
+      route === 'draft' ? 'rubric' : route === 'edit' ? 'edit' : route === 'extract' ? 'extract' : 'screenshot',
+    );
   }
 
   // ── File handling ──
@@ -951,62 +955,109 @@ export const Dashboard: React.FC = () => {
               breaks the reading order the icons are carrying, and the card that would fall
               bottom-right is the one that leaves the app.
             */}
-            <div className="space-y-4">
-              <RouteCard
-                from={<Lightbulb className="w-6 h-6 text-white" />}
-                fromClass="bg-amber-600"
-                to={<RubricGridIcon />}
-                toClass="bg-blue-700"
-                title="Draft rubrics from an assignment description"
-                description="Paste or upload the description. The app finds the separate parts of the assignment and writes a rubric for each one."
-                action="Start from a description"
-                onAction={() => chooseRoute('draft')}
-                open={openRoute === 'draft'}
-                controls="route-panel-phase1"
-              />
-              <RouteCard
-                from={<Camera className="w-6 h-6 text-white" />}
-                fromClass="bg-violet-700"
-                to={<RubricGridIcon />}
-                toClass="bg-blue-700"
-                title="Draft a rubric from a screenshot"
-                description="Upload a picture of a rubric and the app rebuilds it as an editable draft. Useful when the only copy you have lives inside Canvas."
-                action="Start from a screenshot"
-                onAction={() => chooseRoute('screenshot')}
-                open={openRoute === 'screenshot'}
-                controls="route-panel-phase1"
-              />
-              {/*
-                Third, because the order is the life of a rubric: make one, make one from a
-                picture, change one, send it. Canvas last, as the only card that leaves the app.
+            {/*
+              Four panels, one for each stage of a rubric's life: start one, bring one in, change
+              it, send it. The tint is what separates them; the cards inside stay white, so the
+              page still reads as the same four-card workflow it was.
 
+              Extraction and the screenshot route share a panel because they do the same job,
+              getting a rubric that already exists into the app. They are alternatives, so an
+              "or" sits between them. Drafting from a description is not an alternative to those
+              in the same sense (it makes a new rubric), so it has its own panel.
+            */}
+            <div className="space-y-4">
+              <section aria-labelledby="home-section-start" className="rounded-3xl bg-[#eaeef6] p-4">
+                <h2 id="home-section-start" className="mb-3 px-1 text-xs font-black uppercase tracking-wider text-blue-900">
+                  Start a new rubric
+                </h2>
+                <RouteCard
+                  from={<Lightbulb className="w-6 h-6 text-white" />}
+                  fromClass="bg-amber-600"
+                  to={<RubricGridIcon />}
+                  toClass="bg-blue-700"
+                  title="Draft rubrics from an assignment description"
+                  description="Paste or upload the description. The app finds the separate parts of the assignment and writes a rubric for each one."
+                  action="Start from a description"
+                  onAction={() => chooseRoute('draft')}
+                  open={openRoute === 'draft'}
+                  controls="route-panel-phase1"
+                />
+              </section>
+
+              <section aria-labelledby="home-section-bring-in" className="rounded-3xl bg-[#eaeef6] p-4">
+                <h2 id="home-section-bring-in" className="mb-3 px-1 text-xs font-black uppercase tracking-wider text-blue-900">
+                  Bring in a rubric that already exists
+                </h2>
+                <RouteCard
+                  from={<CanvasLogoIcon />}
+                  fromClass="bg-[#EA4335]"
+                  to={<RubricGridIcon />}
+                  toClass="bg-blue-700"
+                  title="Extract rubrics from Canvas"
+                  description="Pick a Canvas course. This tool extracts every rubric from it, and puts them in a Google Doc you can edit."
+                  action="Extract rubrics from a course"
+                  onAction={() => chooseRoute('extract')}
+                  open={openRoute === 'extract'}
+                  controls="route-panel-phase1"
+                />
+                <div className="my-3 flex items-center gap-3 text-xs font-bold text-gray-600" aria-hidden="true">
+                  <span className="flex-1 border-t border-blue-200" />
+                  or
+                  <span className="flex-1 border-t border-blue-200" />
+                </div>
+                <RouteCard
+                  from={<Camera className="w-6 h-6 text-white" />}
+                  fromClass="bg-violet-700"
+                  to={<RubricGridIcon />}
+                  toClass="bg-blue-700"
+                  title="Draft rubrics from a screenshot"
+                  description="Upload a picture of a rubric and the app rebuilds it as an editable draft. Useful when the rubric only exists as a picture."
+                  action="Start from a screenshot"
+                  onAction={() => chooseRoute('screenshot')}
+                  open={openRoute === 'screenshot'}
+                  controls="route-panel-phase1"
+                />
+              </section>
+
+              {/*
                 Both tiles are the rubric grid — this is the one route that starts and ends at
                 the same kind of thing — so the star is doing all the work of telling them apart.
               */}
-              <RouteCard
-                from={<RubricGridIcon />}
-                fromClass="bg-blue-700"
-                to={<RevisedRubricIcon />}
-                toClass="bg-blue-700"
-                title="Edit existing draft rubrics"
-                description="Choose a rubric document you already have, from this computer or Google Drive. The app reads the rubrics in it so you can ask for changes. A Google Doc can then be updated in place; anything else is saved as a new file."
-                action="Choose rubrics to edit"
-                onAction={() => chooseRoute('edit')}
-                open={openRoute === 'edit'}
-                controls="route-panel-phase1"
-              />
-              <RouteCard
-                from={<RubricGridIcon />}
-                fromClass="bg-blue-700"
-                to={<CanvasLogoIcon />}
-                toClass="bg-[#EA4335]"
-                title="Upload your existing draft rubrics to Canvas"
-                description="Choose a finished rubric document. The app converts it to Canvas CSV files and deploys them to your course."
-                action="Choose a rubric document"
-                onAction={() => chooseRoute('deploy')}
-                open={openRoute === 'deploy'}
-                controls="route-panel-deploy"
-              />
+              <section aria-labelledby="home-section-change" className="rounded-3xl bg-[#eaeef6] p-4">
+                <h2 id="home-section-change" className="mb-3 px-1 text-xs font-black uppercase tracking-wider text-blue-900">
+                  Make changes
+                </h2>
+                <RouteCard
+                  from={<RubricGridIcon />}
+                  fromClass="bg-blue-700"
+                  to={<RevisedRubricIcon />}
+                  toClass="bg-blue-700"
+                  title="Edit existing draft rubrics"
+                  description="Choose a rubric document you already have, from this computer or Google Drive. The app reads the rubrics in it so you can ask for changes. A Google Doc can then be updated in place; anything else is saved as a new file."
+                  action="Choose rubrics to edit"
+                  onAction={() => chooseRoute('edit')}
+                  open={openRoute === 'edit'}
+                  controls="route-panel-phase1"
+                />
+              </section>
+
+              <section aria-labelledby="home-section-send" className="rounded-3xl bg-[#eaeef6] p-4">
+                <h2 id="home-section-send" className="mb-3 px-1 text-xs font-black uppercase tracking-wider text-blue-900">
+                  Send to Canvas
+                </h2>
+                <RouteCard
+                  from={<RubricGridIcon />}
+                  fromClass="bg-blue-700"
+                  to={<CanvasLogoIcon />}
+                  toClass="bg-[#EA4335]"
+                  title="Upload your existing draft rubrics to Canvas"
+                  description="Choose a finished rubric document. The app converts it to Canvas CSV files and deploys them to your course."
+                  action="Choose a rubric document"
+                  onAction={() => chooseRoute('deploy')}
+                  open={openRoute === 'deploy'}
+                  controls="route-panel-deploy"
+                />
+              </section>
             </div>
 
             {/*
@@ -1384,7 +1435,7 @@ export const Dashboard: React.FC = () => {
             already set by the time this renders, so the chosen tool appears directly.
           */}
           {/* Inline Phase 1 content */}
-          {(phase1Mode === 'rubric' || phase1Mode === 'edit') && (
+          {(phase1Mode === 'rubric' || phase1Mode === 'edit' || phase1Mode === 'extract') && (
             <div
               ref={phase1Ref}
               tabIndex={-1}
@@ -1392,7 +1443,9 @@ export const Dashboard: React.FC = () => {
               aria-label={
                 phase1Mode === 'edit'
                   ? 'Edit existing draft rubrics'
-                  : 'Assignment description to rubric'
+                  : phase1Mode === 'extract'
+                    ? 'Extract rubrics from Canvas'
+                    : 'Assignment description to rubric'
               }
               className="mt-4 focus:outline-none"
             >
@@ -1405,7 +1458,7 @@ export const Dashboard: React.FC = () => {
                 makes; a second component would have been a copy of the other 2,000 lines.
               */}
               <Part1Rubric
-                mode={phase1Mode === 'edit' ? 'edit' : 'draft'}
+                mode={phase1Mode === 'edit' ? 'edit' : phase1Mode === 'extract' ? 'extract' : 'draft'}
                 onAnalyzeDeploy={() => handleAnalyzeDeploy('no')}
                 canAnalyzeDeploy={geminiValid && canvasTokenValid}
                 deployRunning={deployRunning}

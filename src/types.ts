@@ -433,6 +433,27 @@ export interface CourseChoice {
   blueprint: boolean
 }
 
+/** One Canvas rubric as the extract screen lists it. Mirrors electron/ipc/rubricImport.ts. */
+export interface ExtractedRubric {
+  id: string
+  title: string
+  criteriaCount: number
+  points: number
+  usesRange: boolean
+  /** Why it cannot be brought in. Absent when it can. */
+  problem?: string
+  rubric?: RubricData
+}
+
+export type ListRubricsResult =
+  | {
+      ok: true
+      courseName: string | null
+      rubrics: ExtractedRubric[]
+      scoringMethod: 'ranges' | 'fixed'
+    }
+  | { ok: false; message: string; cancelled?: true }
+
 export type ListCoursesResult =
   | { ok: true; site: string; courses: CourseChoice[] }
   | { ok: false; message: string; cancelled?: true }

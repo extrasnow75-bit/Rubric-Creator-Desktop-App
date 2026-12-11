@@ -6,6 +6,7 @@
  * rubric types were.
  */
 import { RubricData } from '../types';
+import { isAbsentRating } from './rescaleRubric';
 
 export function generateCsvFromRubricObject(
   rubric: RubricData,
@@ -46,11 +47,13 @@ export function generateCsvFromRubricObject(
       ['Developing',     c.developing],
       ['Unsatisfactory', c.unsatisfactory],
     ];
-    const ratingCols = ratings.flatMap(([name, r]) => [
-      q(name),
-      q(r.text),
-      q(scoringMethod === 'ranges' ? maxPoints(r.points) : r.points),
-    ]);
+    // An absent level is written as an empty name, which ends the ratings for that row on the
+    // Canvas side, so the rubric is created with only the levels it has.
+    const ratingCols = ratings.flatMap(([name, r]) =>
+      isAbsentRating(r)
+        ? ['', '', '']
+        : [q(name), q(r.text), q(scoringMethod === 'ranges' ? maxPoints(r.points) : r.points)],
+    );
     return [rubricName, q(c.category), q(c.description), enableRange, ...ratingCols].join(',');
   });
 

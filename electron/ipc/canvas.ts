@@ -15,6 +15,7 @@ import { fetchWithRetry, RequestTimeoutError } from './httpRetry'
 import { readSettings } from './settings'
 import { buildRubricPayload, parseCourseUrl, type CourseRef } from './canvasUtils'
 import { chooseCourses, nextPageUrl, type CourseChoice, type RawCourse } from './courseList'
+import { convertRubrics, type CanvasRubric, type ExtractedRubric } from './rubricImport'
 
 export interface CanvasResult {
   success: boolean
@@ -222,6 +223,77 @@ export async function listCourses(
     return { ok: true, site: origin, courses: chooseCourses([...current, ...past]) }
   } catch (e) {
     if (e instanceof CourseListError) return { ok: false, message: e.message }
+    return { ok: false, message: unreachableMessage(e) }
+  }
+}
+
+/** Rubric pages are walked the same way course pages are, and for the same reason. */
+const MAX_RUBRIC_PAGES = 20
+
+/**
+ * The rubrics in one course, read out of Canvas and put in the app's shape.
+ *
+ * Read-only: nothing here creates or changes anything in Canvas. `ref` must already have been
+ * checked by the caller (see the `canvas:listRubrics` handler in main.ts): this function attaches
+ * the token to the origin it is handed, exactly as `listCourses` does.
+ */
+export async function listCourseRubrics(ref: CourseRef): Promise<
+  | {
+      ok: true
+      courseName: string | null
+      rubrics: ExtractedRubric[]
+      scoringMethod: 'ranges' | 'fixed'
+    }
+  | { ok: false; message: string }
+> {
+  const token = getCanvasToken()
+  if (!token) return { ok: false, message: NO_TOKEN_MESSAGE }
+
+  try {
+    const raw: CanvasRubric[] = []
+    let url: string | null = `${ref.origin}/api/v1/courses/${ref.courseId}/rubrics?per_page=100`
+    for (let page = 0; url && page < MAX_RUBRIC_PAGES; page++) {
+      const response: Response = await fetchWithRetry(
+        url,
+        { headers: authHeaders(token) },
+        { idempotent: true },
+      )
+      if (response.status === 401) return { ok: false, message: EXPIRED_TOKEN_MESSAGE }
+      if (response.status === 403 || response.status === 404) {
+        return {
+          ok: false,
+          message:
+            'Canvas would not show the rubrics for that course. Check that the address is right ' +
+            'and that you are a teacher, designer or TA there.',
+        }
+      }
+      if (!response.ok) {
+        return { ok: false, message: `Canvas error (${response.status}): ${await readError(response)}` }
+      }
+      const data: unknown = JSON.parse(stripJsonGuard(await response.text()))
+      if (Array.isArray(data)) raw.push(...(data as CanvasRubric[]))
+      url = nextPageUrl(response.headers.get('link'), ref.origin)
+    }
+
+    // The name is a convenience for the screen; a failure to get it is not a failure to extract.
+    let courseName: string | null = null
+    try {
+      const named = await fetchWithRetry(
+        `${ref.origin}/api/v1/courses/${ref.courseId}`,
+        { headers: authHeaders(token) },
+        { idempotent: true },
+      )
+      if (named.ok) {
+        courseName =
+          (JSON.parse(stripJsonGuard(await named.text())) as { name?: string }).name ?? null
+      }
+    } catch {
+      courseName = null
+    }
+
+    const { rubrics, scoringMethod } = convertRubrics(raw)
+    return { ok: true, courseName, rubrics, scoringMethod }
+  } catch (e) {
     return { ok: false, message: unreachableMessage(e) }
   }
 }

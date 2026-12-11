@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { CourseChoice } from './ipc/courseList'
+import type { ExtractedRubric } from './ipc/rubricImport'
 
 /** What a Gemini call is waiting for. Mirrors GeminiRetryNotice in electron/ipc/gemini.ts. */
 interface RetryNotice {
@@ -289,6 +290,21 @@ contextBridge.exposeInMainWorld('api', {
       | { ok: true; site: string; courses: CourseChoice[] }
       | { ok: false; message: string; cancelled?: true }
     > => ipcRenderer.invoke('canvas:listCourses', args),
+    /**
+     * The rubrics in one course, in the app's own shape. Read-only. Takes no token: main loads it
+     * from the keychain, and asks the user natively before using a new Canvas site.
+     */
+    listRubrics: (args: {
+      courseUrl: string
+    }): Promise<
+      | {
+          ok: true
+          courseName: string | null
+          rubrics: ExtractedRubric[]
+          scoringMethod: 'ranges' | 'fixed'
+        }
+      | { ok: false; message: string; cancelled?: true }
+    > => ipcRenderer.invoke('canvas:listRubrics', args),
     /** Takes no token: main loads it from the keychain when it builds the request. */
     pushRubric: (args: {
       csvContent: string

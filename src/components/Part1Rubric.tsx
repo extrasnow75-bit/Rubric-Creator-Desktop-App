@@ -71,6 +71,8 @@ import { generateCsvFromRubricObject } from '../utils/rubricCsv';
 import { CsvSaveOptions } from './CsvSaveOptions';
 import { RubricAdjustPanel } from './RubricAdjustPanel';
 import { RubricPointsWarning } from './RubricPointsWarning';
+import { CanvasExtractPanel, type ExtractedSet } from './CanvasExtractPanel';
+import { sameCourse } from './courseFilter';
 import {
   allocatePoints,
   applyPointSplit,
@@ -128,7 +130,7 @@ interface Part1RubricProps {
    * doors rather than two components sharing 2,000 lines. `mode` decides what the input card
    * asks for, which call the discovery pass makes, and which call fills each ticked row.
    */
-  mode?: 'draft' | 'edit';
+  mode?: 'draft' | 'edit' | 'extract';
 }
 
 export const Part1Rubric: React.FC<Part1RubricProps> = ({
@@ -138,6 +140,8 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
   mode = 'draft',
 }) => {
   const editing = mode === 'edit';
+  /** The rubrics come from a Canvas course instead of a description or a document. */
+  const extracting = mode === 'extract';
   const {
     state,
     setCurrentStep,
@@ -341,6 +345,8 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
 
   // Rubric source — controls which success banner to show
   const [rubricSource, setRubricSource] = useState<'generated' | 'uploaded' | 'revised' | null>(null);
+  /** Where extracted rubrics came from, so uploading them back into the same course can be flagged. */
+  const [extractedFrom, setExtractedFrom] = useState<{ name: string | null; url: string } | null>(null);
 
   // Inline deploy card
   const [showDeployCard, setShowDeployCard] = useState(false);
@@ -1821,6 +1827,36 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
     setShowDeployCard(false);
   };
 
+  /**
+   * Rubrics read out of a Canvas course arrive ready-made, so this is the end of the first screen
+   * the way a finished draft is: the same state is set, and the review screen takes over.
+   *
+   * They count as 'uploaded' (somebody's own work), which keeps the point-style repairs that exist
+   * for AI-written rubrics away from them. No Google Doc is remembered because none exists yet;
+   * "Open in Google Docs" on the review screen makes it.
+   */
+  const handleExtracted = (set: ExtractedSet) => {
+    setError(null);
+    setRubrics(set.rubrics);
+    setScoringMethod(set.scoringMethod);
+    setRubricSource('uploaded');
+    setExtractedFrom({ name: set.courseName, url: set.courseUrl });
+    setLastPlan(null);
+    setRevisedIndexes([]);
+    setChangeSummary(null);
+    setImportNotice(null);
+    setManualEditReport(null);
+    setSavedHtmlCopy(false);
+    setChangesConfirmed(false);
+    setSavedDoc(null);
+    setDocConflict(null);
+    setDriveSaveSuccess(null);
+    setShowRequestChangesCard(false);
+    setShowStartOverCard(false);
+    setReadyForCanvas(false);
+    setShowDeployCard(false);
+  };
+
   /** Put misordered ratings in order of points; the wording moves with its points. */
   const handleFixOrder = () => {
     if (!state.rubric) return;
@@ -2289,7 +2325,7 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
         Only the description route has this card. The edit route's equivalent said, in three
         sentences, what the document tabs, the rubric list and the review screen already show.
       */}
-      {!editing && (
+      {!editing && !extracting && (
         <div className="bg-white border border-gray-200 rounded-2xl p-5 mb-6 max-w-2xl w-full">
           <h3 className="text-sm font-black text-gray-900 mb-1">About Phase 1</h3>
           <p className="text-sm text-gray-700">
@@ -2299,7 +2335,9 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
       )}
 
       <div className="bg-white p-10 rounded-3xl shadow-2xl border border-gray-100 w-full max-w-2xl transition-all duration-300">
-        {!state.rubric ? (
+        {!state.rubric && extracting ? (
+          <CanvasExtractPanel onExtracted={handleExtracted} />
+        ) : !state.rubric ? (
           <>
             <h2 className="text-2xl font-black text-gray-900 mb-2">
               {editing ? 'Edit Existing Draft Rubrics' : 'Create Draft Rubric'}
@@ -2339,7 +2377,7 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                   setSourceOpen(true);
                 }}
                 busy={isGenerating}
-                mode={mode}
+                mode={editing ? 'edit' : 'draft'}
               />
             ) : (
             <>
@@ -2853,7 +2891,7 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                   setPlan(null);
                   setSourceOpen(true);
                 }}
-                      mode={mode}
+                      mode={editing ? 'edit' : 'draft'}
                       busy={isGenerating}
                     />
                   </div>
@@ -4152,6 +4190,17 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
             {deployUrlInput && !deployUrlValid && (
               <p className="text-xs text-red-600 mt-2 flex items-center gap-1">
                 <X className="w-3 h-3" /> URL must include a /courses/&lt;ID&gt; path
+              </p>
+            )}
+            {/*
+              Canvas cannot overwrite a rubric through this app, so sending these rubrics back to
+              the course they were read from would add a second copy of each. Allowed, because
+              someone may want exactly that; said, because most people would not expect it.
+            */}
+            {extractedFrom && sameCourse(extractedFrom.url, deployUrlInput) && (
+              <p role="status" className="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
+                <strong>These rubrics came from {extractedFrom.name ?? 'this course'}.</strong> Uploading them there
+                adds copies of rubrics the course already has. Choose a different course unless you want the copies.
               </p>
             )}
             {/*
