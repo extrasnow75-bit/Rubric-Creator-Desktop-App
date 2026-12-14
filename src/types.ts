@@ -102,6 +102,11 @@ export interface RubricData {
    * and the warning about a mismatch says so.
    */
   fromDocument?: boolean;
+  /**
+   * Screenshot route only: how many rating columns the picture had. The app holds four there,
+   * so a larger number means levels were left out or merged, and the person is told.
+   */
+  ratingLevelsInImage?: number;
 }
 
 /** A Google Doc this app wrote, and enough about it to write to it again. */

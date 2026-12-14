@@ -700,6 +700,17 @@ export const ScreenshotConverter: React.FC<ScreenshotConverterProps> = ({
                 {state.rubric.criteria.length} criteria • {state.rubric.totalPoints} points
               </p>
 
+              {(state.rubric.ratingLevelsInImage ?? 0) > 4 && (
+                <div role="note" className="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                  <p className="font-bold">The screenshot has {state.rubric.ratingLevelsInImage} rating levels.</p>
+                  <p>
+                    This route can only hold 4, so some levels were left out or merged. Compare the
+                    table below with your screenshot before you use it. To keep all the levels, use
+                    Extract rubrics from Canvas instead.
+                  </p>
+                </div>
+              )}
+
               <div className="overflow-x-auto mb-6 border rounded-2xl">
                 <table className="w-full text-sm">
                   <thead className="bg-gray-100">

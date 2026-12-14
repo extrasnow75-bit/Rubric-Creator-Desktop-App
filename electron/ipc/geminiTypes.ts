@@ -49,6 +49,11 @@ export interface RubricData {
   totalPoints: number
   /** Set when the rubric was read back from a Google Doc; see src/types.ts. */
   fromDocument?: boolean
+  /**
+   * Screenshot route only: how many rating columns the picture had. The app holds four there,
+   * so a larger number means levels were left out or merged, and the person is told.
+   */
+  ratingLevelsInImage?: number
 }
 
 export interface RubricMeta {

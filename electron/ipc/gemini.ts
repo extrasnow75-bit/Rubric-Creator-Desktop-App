@@ -1033,6 +1033,10 @@ export async function generateRubricFromScreenshot(
        - Column 4: Unsatisfactory (or lowest level)
        *Extract both the descriptor text AND the point value associated with each rating.*
     4. TOTALS: Capture the total points possible for each criterion row.
+    5. LEVEL COUNT: Count the rating columns in the screenshot and report the largest number any
+       row has in "ratingLevelsInImage". Report the real count even when it is more than four. If
+       there are more than four, still fill the four fields: use the highest, the lowest and the
+       two levels nearest the middle.
 
     OUTPUT REQUIREMENTS:
     - If the point values in the screenshot are ranges, format them as ranges (e.g., "40-36").
@@ -1054,6 +1058,7 @@ export async function generateRubricFromScreenshot(
           properties: {
             title: { type: Type.STRING },
             totalPoints: { type: Type.NUMBER },
+            ratingLevelsInImage: { type: Type.NUMBER },
             criteria: {
               type: Type.ARRAY,
               items: {
