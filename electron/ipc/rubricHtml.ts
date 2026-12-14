@@ -63,9 +63,13 @@ const HEAD = `${CELL}background:#f3f4f6;font-weight:bold;text-align:center;`
 // holds something like "10 points", so it takes the smallest share.
 const CRITERIA_WIDTH = 22
 const POINTS_WIDTH = 10
-const RATING_WIDTH = (100 - CRITERIA_WIDTH - POINTS_WIDTH) / 4
 
-const RATING_LEVELS = ['Exemplary', 'Proficient', 'Developing', 'Unsatisfactory'] as const
+const FOUR_LEVELS = ['Exemplary', 'Proficient', 'Developing', 'Unsatisfactory'] as const
+/** A rubric brought in from Canvas can have a fifth level, between Proficient and Developing. */
+const FIVE_LEVELS = ['Exemplary', 'Proficient', 'Satisfactory', 'Developing', 'Unsatisfactory'] as const
+
+const hasFifthLevel = (rubric: RubricData): boolean =>
+  (rubric.criteria ?? []).some((c) => c.satisfactory !== undefined)
 
 /**
  * Escape text for HTML.
@@ -94,7 +98,7 @@ function ratingCell(rating: { text: string; points: string } | undefined): strin
   return `<td style="${CELL}vertical-align:top;">${points}${escapeHtml(rating.text)}</td>`
 }
 
-function criterionRow(criterion: RubricCriterion): string {
+function criterionRow(criterion: RubricCriterion, five: boolean): string {
   const description = criterion.description
     ? `<div style="margin-top:4px;">${escapeHtml(criterion.description)}</div>`
     : ''
@@ -103,12 +107,17 @@ function criterionRow(criterion: RubricCriterion): string {
     `<strong>${escapeHtml(criterion.category)}</strong>${description}` +
     '</td>'
 
-  const ratings = [
-    criterion.exemplary,
-    criterion.proficient,
-    criterion.developing,
-    criterion.unsatisfactory,
-  ]
+  const ratings = (
+    five
+      ? [
+          criterion.exemplary,
+          criterion.proficient,
+          criterion.satisfactory,
+          criterion.developing,
+          criterion.unsatisfactory,
+        ]
+      : [criterion.exemplary, criterion.proficient, criterion.developing, criterion.unsatisfactory]
+  )
     .map(ratingCell)
     .join('')
 
@@ -122,6 +131,9 @@ function criterionRow(criterion: RubricCriterion): string {
 
 /** The table on its own, without a surrounding document. */
 export function buildRubricTable(rubric: RubricData): string {
+  const five = hasFifthLevel(rubric)
+  const RATING_LEVELS = five ? FIVE_LEVELS : FOUR_LEVELS
+  const RATING_WIDTH = (100 - CRITERIA_WIDTH - POINTS_WIDTH) / RATING_LEVELS.length
   const colgroup =
     '<colgroup>' +
     `<col style="width:${CRITERIA_WIDTH}%;">` +
@@ -137,7 +149,7 @@ export function buildRubricTable(rubric: RubricData): string {
     `<th style="${HEAD}">Points</th>` +
     '</tr>'
 
-  const body = (rubric.criteria ?? []).map(criterionRow).join('')
+  const body = (rubric.criteria ?? []).map((c) => criterionRow(c, five)).join('')
 
   const footer =
     '<tr>' +

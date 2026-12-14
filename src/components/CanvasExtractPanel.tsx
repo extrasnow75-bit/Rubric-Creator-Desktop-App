@@ -59,7 +59,9 @@ export const CanvasExtractPanel: React.FC<Props> = ({ onExtracted }) => {
       setFound({ courseUrl, courseName: res.courseName, rubrics: res.rubrics, scoringMethod: res.scoringMethod });
       // Everything that can be brought in starts ticked, because "every rubric in the course" is
       // the usual wish and un-ticking one is quicker than ticking forty.
-      setTicked(new Set(res.rubrics.filter((r) => !r.problem).map((r) => r.id)));
+      // A rubric with five levels starts unticked: it does not fit the standard layout, so
+      // bringing it in is something the person chooses.
+      setTicked(new Set(res.rubrics.filter((r) => !r.problem && !r.fiveLevels).map((r) => r.id)));
     } catch (err) {
       if (mine === latest.current) {
         setError(err instanceof Error ? err.message : 'Could not read the rubrics from Canvas.');
@@ -171,13 +173,29 @@ export const CanvasExtractPanel: React.FC<Props> = ({ onExtracted }) => {
                     checked={ticked.has(r.id)}
                     disabled={!!r.problem}
                     onChange={() => toggle(r.id)}
+                    aria-describedby={r.fiveLevels ? `five-levels-${r.id}` : undefined}
                     className="mt-1 h-4 w-4"
                   />
                   <span className="min-w-0">
                     <span className="block text-sm font-bold text-gray-900">{r.title}</span>
                     <span className="block text-xs text-gray-700">
                       {r.criteriaCount} {r.criteriaCount === 1 ? 'criterion' : 'criteria'} · {pointsWord(r.points)}
+                      {r.fiveLevels ? ' · 5 rating levels' : ''}
                     </span>
+                    {r.fiveLevels && (
+                      <span
+                        id={`five-levels-${r.id}`}
+                        className="block mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950"
+                      >
+                        <span className="block font-bold">This rubric has 5 rating levels.</span>
+                        The standard format uses 4. You can still bring it in, but the Google Doc
+                        table will be wider and its formatting may not look right. The AI editing
+                        tools will be switched off for this rubric.
+                        {ticked.has(r.id) && (
+                          <span className="block mt-1 font-bold">It will be brought in with all 5 levels.</span>
+                        )}
+                      </span>
+                    )}
                     {r.problem && <span className="block text-xs text-amber-900 mt-0.5">Cannot be brought in. {r.problem}</span>}
                   </span>
                 </label>

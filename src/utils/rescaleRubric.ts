@@ -1,3 +1,4 @@
+import { isAbsentRating, keysFor } from './ratingLevels';
 import type { RubricData, RubricCriterion, RubricRating } from '../types';
 
 /**
@@ -37,9 +38,7 @@ export function leadingPoints(rating: RubricRating): number {
  * like this. Such a slot is skipped when the CSV is built and when ratings are checked for order,
  * so a three-level rubric goes to Canvas as a three-level rubric.
  */
-export function isAbsentRating(rating: RubricRating): boolean {
-  return (rating?.points ?? '').trim() === '' && /^n\/?a$/i.test((rating?.text ?? '').trim());
-}
+export { isAbsentRating };
 
 /** How a criterion is recognised across an edit: its name, ignoring case and stray spacing. */
 export function criterionKey(criterion: RubricCriterion): string {
@@ -91,8 +90,6 @@ export function canvasTotal(rubric: RubricData): number {
   return rubric.criteria.reduce((sum, c) => sum + leadingPoints(c.exemplary), 0);
 }
 
-const RATING_KEYS = ['exemplary', 'proficient', 'developing', 'unsatisfactory'] as const;
-
 /**
  * The same rubric, worth `newTotal`.
  *
@@ -132,8 +129,9 @@ export function withCriterionMaxes(rubric: RubricData, newMaxes: number[]): Rubr
 
     const factor = newMax / oldMax;
     const scaled: Partial<RubricCriterion> = {};
-    for (const key of RATING_KEYS) {
-      scaled[key] = { ...criterion[key], points: scaleNumbers(criterion[key].points, factor) };
+    for (const key of keysFor(criterion)) {
+      const rating = criterion[key]!;
+      scaled[key] = { ...rating, points: scaleNumbers(rating.points, factor) };
     }
     // The top rating carries the criterion's whole value to Canvas, so it lands on the allotted
     // number exactly rather than on whatever rounding produced. The lower ratings keep their
@@ -264,8 +262,8 @@ export function withZeroCriteriaShared(
 
     const factor = newMaxes[i] / donorMax;
     const bands: Partial<RubricCriterion> = {};
-    for (const key of RATING_KEYS) {
-      bands[key] = { ...criterion[key], points: scaleNumbers(donor[key].points, factor) };
+    for (const key of keysFor(criterion)) {
+      bands[key] = { ...criterion[key]!, points: scaleNumbers(donor[key]?.points ?? '', factor) };
     }
     bands.exemplary = {
       ...bands.exemplary!,

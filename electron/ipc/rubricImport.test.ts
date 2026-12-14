@@ -64,15 +64,34 @@ describe('convertRubric', () => {
     expect(c.unsatisfactory).toEqual({ text: 'No', points: '1' })
   })
 
-  it('refuses a criterion with more than four levels, with the reason', () => {
+  it('keeps five levels, with the fifth between Proficient and Developing', () => {
     const five: CanvasRubric = {
       id: 3,
       title: 'Wide',
-      data: [{ description: 'X', points: 5, ratings: [1, 2, 3, 4, 5].map((n) => rating(String(n), n)) }],
+      data: [
+        { description: 'X', points: 5, ratings: [1, 2, 3, 4, 5].map((n) => rating(`L${n}`, n)) },
+        { description: 'Y', points: 4, ratings: [0, 4].map((n) => rating(`M${n}`, n)) },
+      ],
     }
     const result = convertRubric(five, false)
+    expect(result.fiveLevels).toBe(true)
+    const [x, y] = result.rubric!.criteria
+    expect([x.exemplary.points, x.proficient.points, x.satisfactory!.points, x.developing.points, x.unsatisfactory.points]).toEqual(['5', '4', '3', '2', '1'])
+    // A criterion with fewer levels lines up under the same five columns.
+    expect(y.satisfactory).toEqual({ text: 'N/A', points: '' })
+    expect(y.exemplary.points).toBe('4')
+    expect(y.unsatisfactory.points).toBe('0')
+  })
+
+  it('refuses a criterion with more than five levels, with the reason', () => {
+    const six: CanvasRubric = {
+      id: 5,
+      title: 'Wider',
+      data: [{ description: 'X', points: 6, ratings: [1, 2, 3, 4, 5, 6].map((n) => rating(String(n), n)) }],
+    }
+    const result = convertRubric(six, false)
     expect(result.rubric).toBeUndefined()
-    expect(result.problem).toContain('5 rating levels')
+    expect(result.problem).toContain('6 rating levels')
   })
 
   it('refuses a rubric with no criteria', () => {

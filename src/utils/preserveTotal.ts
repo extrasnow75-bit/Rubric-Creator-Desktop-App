@@ -63,6 +63,7 @@ function everyRatingNumber(rubric: RubricData): number[] {
     for (const rating of [
       criterion.exemplary,
       criterion.proficient,
+      criterion.satisfactory,
       criterion.developing,
       criterion.unsatisfactory,
     ]) {

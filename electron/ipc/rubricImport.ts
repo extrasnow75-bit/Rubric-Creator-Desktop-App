@@ -45,6 +45,8 @@ export interface ExtractedRubric {
   title: string
   criteriaCount: number
   points: number
+  /** At least one criterion has five rating levels, the most the app can hold. */
+  fiveLevels?: boolean
   /** Every criterion scores as a band ("4 to >3") rather than a fixed value. */
   usesRange: boolean
   /** Why this rubric cannot be brought in. Absent when it can. */
@@ -79,7 +81,7 @@ export function plainText(value: string | null | undefined): string {
   return decoded.replace(/\s+/g, ' ').trim()
 }
 
-/** Which of the four slots a criterion's levels occupy, top to bottom. */
+/** Which of the four standard slots a criterion's levels occupy, top to bottom. */
 function slotsFor(count: number): number[] {
   switch (count) {
     case 1:
@@ -95,7 +97,11 @@ function slotsFor(count: number): number[] {
 
 const numberText = (n: number): string => String(Number.isFinite(n) ? n : 0)
 
-function convertCriterion(criterion: CanvasCriterion, asRange: boolean): RubricCriterion {
+function convertCriterion(
+  criterion: CanvasCriterion,
+  asRange: boolean,
+  fiveLevelRubric: boolean,
+): RubricCriterion {
   const levels = (criterion.ratings ?? [])
     .map((rating) => ({
       text: plainText(rating.long_description) || plainText(rating.description),
@@ -106,8 +112,12 @@ function convertCriterion(criterion: CanvasCriterion, asRange: boolean): RubricC
     .sort((a, b) => b.level.points - a.level.points || a.index - b.index)
     .map(({ level }) => level)
 
-  const slots = slotsFor(levels.length)
-  const filled: RubricRating[] = [ABSENT, ABSENT, ABSENT, ABSENT]
+  // Five levels use all five slots (the fifth sits between Proficient and Developing); fewer use
+  // the four standard ones. `filled` is always in the order Exemplary, Proficient, [Satisfactory],
+  // Developing, Unsatisfactory.
+  const five = levels.length === 5
+  const slots = five ? [0, 1, 2, 3, 4] : slotsFor(levels.length)
+  const filled: RubricRating[] = five ? [ABSENT, ABSENT, ABSENT, ABSENT, ABSENT] : [ABSENT, ABSENT, ABSENT, ABSENT]
   levels.forEach((level, i) => {
     const next = levels[i + 1]
     filled[slots[i]] = {
@@ -125,8 +135,11 @@ function convertCriterion(criterion: CanvasCriterion, asRange: boolean): RubricC
     description: plainText(criterion.long_description),
     exemplary: filled[0],
     proficient: filled[1],
-    developing: filled[2],
-    unsatisfactory: filled[3],
+    // Present on every criterion of a rubric that has any five-level criterion, so they all line
+    // up under the same five columns; a criterion with fewer levels holds the placeholder.
+    ...(five ? { satisfactory: filled[2] } : fiveLevelRubric ? { satisfactory: ABSENT } : {}),
+    developing: filled[five ? 3 : 2],
+    unsatisfactory: filled[five ? 4 : 3],
     totalPoints: Number.isFinite(criterion.points) ? Number(criterion.points) : top,
   }
 }
@@ -151,19 +164,21 @@ export function convertRubric(raw: CanvasRubric, asRange: boolean): ExtractedRub
   if (criteria.length === 0) return { ...base, problem: 'It has no criteria.' }
 
   const widest = Math.max(...criteria.map((c) => (c.ratings ?? []).length))
-  if (widest > 4) {
+  if (widest > 5) {
     return {
       ...base,
-      problem: `A criterion has ${widest} rating levels. The app works with up to four.`,
+      problem: `A criterion has ${widest} rating levels. The app works with up to five.`,
     }
   }
   if (criteria.some((c) => (c.ratings ?? []).length === 0)) {
     return { ...base, problem: 'A criterion has no rating levels.' }
   }
 
-  const converted = criteria.map((c) => convertCriterion(c, asRange))
+  const fiveLevels = widest === 5
+  const converted = criteria.map((c) => convertCriterion(c, asRange, fiveLevels))
   return {
     ...base,
+    fiveLevels,
     rubric: {
       title,
       criteria: converted,

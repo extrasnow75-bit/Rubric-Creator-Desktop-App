@@ -34,6 +34,9 @@
 import type { RubricData, RubricCriterion, RubricRating } from './geminiTypes'
 
 const RATING_LEVELS = ['exemplary', 'proficient', 'developing', 'unsatisfactory'] as const
+/** The same columns for a rubric with a fifth level, which sits between Proficient and Developing. */
+const FIVE_RATING_LEVELS = ['exemplary', 'proficient', 'satisfactory', 'developing', 'unsatisfactory'] as const
+type LevelKey = (typeof FIVE_RATING_LEVELS)[number]
 
 /** What `parseRubricsFromHtml` could not read, in the words the user needs to fix it. */
 export class RubricHtmlError extends Error {}
@@ -104,14 +107,23 @@ const CELL = /<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]\s*>/gi
  * not reordered or guessed at: a table whose columns are in a different order is a different
  * table, and reading it as this one would put rating text under the wrong level.
  */
-function isHeaderRow(cells: string[]): boolean {
-  if (cells.length !== RATING_LEVELS.length + 2) return false
+function headerLevels(cells: string[]): readonly LevelKey[] | null {
   const text = cells.map((cell) => cellText(cell).toLowerCase())
-  return (
-    text[0] === 'criteria' &&
-    RATING_LEVELS.every((level, i) => text[i + 1] === level) &&
-    text[text.length - 1] === 'points'
-  )
+  for (const levels of [RATING_LEVELS, FIVE_RATING_LEVELS] as const) {
+    if (
+      cells.length === levels.length + 2 &&
+      text[0] === 'criteria' &&
+      levels.every((level, i) => text[i + 1] === level) &&
+      text[text.length - 1] === 'points'
+    ) {
+      return levels
+    }
+  }
+  return null
+}
+
+function isHeaderRow(cells: string[]): boolean {
+  return headerLevels(cells) !== null
 }
 
 /** The closing row, which states the total rather than a criterion. */
@@ -161,17 +173,20 @@ function parsePointsCell(cellHtml: string): number {
  * description — the layout rubricHtml.ts writes, read back as laid out. A cell holding one line
  * is a criterion with no description of its own, which is most of them.
  */
-function parseCriterion(cells: string[]): RubricCriterion {
+function parseCriterion(cells: string[], levels: readonly LevelKey[]): RubricCriterion {
   const lines = cellLines(cells[0])
-  const ratings = RATING_LEVELS.map((_, i) => parseRating(cells[i + 1]))
+  const byLevel = Object.fromEntries(
+    levels.map((level, i) => [level, parseRating(cells[i + 1])]),
+  ) as Record<LevelKey, RubricRating>
 
   return {
     category: lines[0] ?? '',
     description: lines.slice(1).join(' '),
-    exemplary: ratings[0],
-    proficient: ratings[1],
-    developing: ratings[2],
-    unsatisfactory: ratings[3],
+    exemplary: byLevel.exemplary,
+    proficient: byLevel.proficient,
+    ...(byLevel.satisfactory ? { satisfactory: byLevel.satisfactory } : {}),
+    developing: byLevel.developing,
+    unsatisfactory: byLevel.unsatisfactory,
     totalPoints: parsePointsCell(cells[cells.length - 1]),
   }
 }
@@ -222,17 +237,18 @@ export function parseRubricsFromHtml(html: string): RubricData[] {
       throw new RubricHtmlError(
         `A table in this document is not laid out as a rubric the app can read. It needs the ` +
           `columns Criteria, Exemplary, Proficient, Developing, Unsatisfactory and Points, in ` +
-          `that order. If you changed the table itself — removed a column, or merged cells — ` +
+          `that order (a Satisfactory column may sit between Proficient and Developing). If you changed the table itself — removed a column, or merged cells — ` +
           `undo that and try again.`,
       )
     }
 
+    const levels = headerLevels(rows[headerAt]) ?? RATING_LEVELS
     const criteria = rows
       .slice(headerAt + 1)
       .filter((cells) => !isTotalRow(cells))
-      .filter((cells) => cells.length === RATING_LEVELS.length + 2)
+      .filter((cells) => cells.length === levels.length + 2)
       .filter((cells) => cells.some((cell) => cellText(cell).length > 0))
-      .map(parseCriterion)
+      .map((cells) => parseCriterion(cells, levels))
 
     if (criteria.length === 0) {
       throw new RubricHtmlError(

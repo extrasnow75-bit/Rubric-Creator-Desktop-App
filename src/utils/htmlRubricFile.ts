@@ -25,7 +25,13 @@ export function textFromBase64(data: string): string {
  */
 export function scoringMethodOf(rubric: RubricData): 'ranges' | 'fixed' {
   const hasRange = rubric.criteria.some((criterion) =>
-    [criterion.exemplary, criterion.proficient, criterion.developing, criterion.unsatisfactory].some(
+    [
+      criterion.exemplary,
+      criterion.proficient,
+      criterion.satisfactory,
+      criterion.developing,
+      criterion.unsatisfactory,
+    ].some(
       (rating) => String(rating?.points ?? '').includes('-'),
     ),
   );

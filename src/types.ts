@@ -82,6 +82,11 @@ export interface RubricCriterion {
   description: string;
   exemplary: RubricRating;
   proficient: RubricRating;
+  /**
+   * An optional fifth level, between Proficient and Developing. Only rubrics brought in from
+   * Canvas that have five levels carry it; every other route produces four.
+   */
+  satisfactory?: RubricRating;
   developing: RubricRating;
   unsatisfactory: RubricRating;
   totalPoints: number;
@@ -440,6 +445,8 @@ export interface ExtractedRubric {
   criteriaCount: number
   points: number
   usesRange: boolean
+  /** At least one criterion has five rating levels. */
+  fiveLevels?: boolean
   /** Why it cannot be brought in. Absent when it can. */
   problem?: string
   rubric?: RubricData

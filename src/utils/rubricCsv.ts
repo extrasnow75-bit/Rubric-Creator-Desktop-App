@@ -7,17 +7,17 @@
  */
 import { RubricData } from '../types';
 import { isAbsentRating } from './rescaleRubric';
+import { levelKeysOf, LEVEL_LABELS } from './ratingLevels';
 
 export function generateCsvFromRubricObject(
   rubric: RubricData,
   scoringMethod: 'ranges' | 'fixed',
 ): string {
+  // One group of three columns per rating level: four as a rule, five for a rubric that has them.
+  const keys = levelKeysOf(rubric);
   const HEADER =
     'Rubric Name,Criteria Name,Criteria Description,Criteria Enable Range,' +
-    'Rating Name,Rating Description,Rating Points,' +
-    'Rating Name,Rating Description,Rating Points,' +
-    'Rating Name,Rating Description,Rating Points,' +
-    'Rating Name,Rating Description,Rating Points';
+    keys.map(() => 'Rating Name,Rating Description,Rating Points').join(',');
 
   const enableRange = scoringMethod === 'ranges' ? 'TRUE' : 'FALSE';
 
@@ -41,12 +41,10 @@ export function generateCsvFromRubricObject(
 
   const rows = rubric.criteria.map((c, i) => {
     const rubricName = i === 0 ? q(rubric.title) : '';
-    const ratings: [string, { text: string; points: string }][] = [
-      ['Exemplary',      c.exemplary],
-      ['Proficient',     c.proficient],
-      ['Developing',     c.developing],
-      ['Unsatisfactory', c.unsatisfactory],
-    ];
+    const ratings: [string, { text: string; points: string }][] = keys.map((key) => [
+      LEVEL_LABELS[key],
+      c[key] ?? { text: 'N/A', points: '' },
+    ]);
     // An absent level is written as an empty name, which ends the ratings for that row on the
     // Canvas side, so the rubric is created with only the levels it has.
     const ratingCols = ratings.flatMap(([name, r]) =>

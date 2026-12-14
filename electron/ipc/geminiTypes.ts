@@ -36,6 +36,8 @@ export interface RubricCriterion {
   description: string
   exemplary: RubricRating
   proficient: RubricRating
+  /** Optional fifth level, between Proficient and Developing. See src/types.ts. */
+  satisfactory?: RubricRating
   developing: RubricRating
   unsatisfactory: RubricRating
   totalPoints: number

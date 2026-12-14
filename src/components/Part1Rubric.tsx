@@ -1,3 +1,4 @@
+import { hasFiveLevels } from '../utils/ratingLevels';
 import React, { useState, useRef } from 'react';
 import { useSession } from '../contexts/SessionContext';
 import { useCopyAction } from '../hooks/useCopyAction';
@@ -2918,6 +2919,15 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                   {state.rubric.criteria.length} criteria • {canvasTotal(state.rubric)} points
                 </p>
 
+                {hasFiveLevels(state.rubric) && (
+                  <div role="note" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                    <p className="font-bold">This rubric has 5 rating levels.</p>
+                    <p>
+                      The Google Doc table is wider than the standard 4-level layout. Check how it looks in Google Docs before you upload. AI changes are not available for this rubric; edit it in the Doc instead.
+                    </p>
+                  </div>
+                )}
+
                 {activeReport && (
                   <RubricPointsWarning
                     report={activeReport}
@@ -3553,6 +3563,12 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                           : 'Describe what should change. Tick the box below, then apply.'}
                       </p>
 
+                    {hasFiveLevels(state.rubric) ? (
+                      <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                        AI changes are not available for a rubric with 5 rating levels, because the AI only works with 4. Edit it in the Google Doc instead, or use the instant changes above.
+                      </p>
+                    ) : (
+                    <>
                     <textarea
                       value={activeDraft}
                       onChange={(e) => setDraft(state.activeRubricIndex, e.target.value)}
@@ -3607,6 +3623,8 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                         )}
                       </span>
                     </label>
+                    </>
+                    )}
                     </div>
                   </div>
                 )}

@@ -1,3 +1,4 @@
+import { keysFor, LEVEL_LABELS } from './ratingLevels';
 import type { RubricData, RubricCriterion } from '../types';
 import { canvasTotal, isAbsentRating, leadingPoints } from './rescaleRubric';
 
@@ -33,8 +34,6 @@ import { canvasTotal, isAbsentRating, leadingPoints } from './rescaleRubric';
 const NUMBER = /\d+(?:\.\d+)?/;
 const NUMBERS = /\d+(?:\.\d+)?/g;
 
-const RATING_KEYS = ['exemplary', 'proficient', 'developing', 'unsatisfactory'] as const;
-const RATING_LABELS = ['Exemplary', 'Proficient', 'Developing', 'Unsatisfactory'] as const;
 
 /** The score range one rating covers: `"100-85"` is 100 down to 85. */
 export interface RatingBand {
@@ -118,33 +117,34 @@ export function repairRatingBands(rubric: RubricData): { rubric: RubricData; fix
   const fixes: BandFix[] = [];
 
   const criteria = (rubric.criteria ?? []).map((criterion) => {
-    const bands = RATING_KEYS.map((key) => readBand(criterion[key]?.points ?? ''));
+    const keys = keysFor(criterion);
+    const bands = keys.map((key) => readBand(criterion[key]?.points ?? ''));
     if (bands.some((band) => band === null)) return criterion;
 
     const next: RubricCriterion = { ...criterion };
     const record = (i: number, to: string) => {
       fixes.push({
         criterion: criterion.category,
-        level: RATING_LABELS[i],
-        from: next[RATING_KEYS[i]].points,
+        level: LEVEL_LABELS[keys[i]],
+        from: next[keys[i]]!.points,
         to,
       });
-      next[RATING_KEYS[i]] = { ...next[RATING_KEYS[i]], points: to };
+      next[keys[i]] = { ...next[keys[i]]!, points: to };
     };
 
-    for (let i = 1; i < RATING_KEYS.length; i++) {
+    for (let i = 1; i < keys.length; i++) {
       const band = bands[i] as RatingBand;
       const ceiling = (bands[i - 1] as RatingBand).bottom;
       // Leave an inverting correction to the warning path — see the note above.
       if (band.top !== ceiling && ceiling > band.bottom) {
-        record(i, setTop(next[RATING_KEYS[i]].points, ceiling));
+        record(i, setTop(next[keys[i]]!.points, ceiling));
       }
     }
 
     const lowest = bands[bands.length - 1] as RatingBand;
     if (lowest.bottom !== 0) {
-      const i = RATING_KEYS.length - 1;
-      record(i, setBottom(next[RATING_KEYS[i]].points, 0));
+      const i = keys.length - 1;
+      record(i, setBottom(next[keys[i]]!.points, 0));
     }
 
     return next;
@@ -215,7 +215,8 @@ function orderIssue(
 ): { message: string; fixable: boolean } | null {
   const name = `"${criterion.category}"`;
   // A level the rubric does not have (see isAbsentRating) takes no part in the order.
-  const present = RATING_KEYS.map((key, slot) => ({ slot, rating: criterion[key] })).filter(
+  const keys = keysFor(criterion);
+  const present = keys.map((key, slot) => ({ slot, rating: criterion[key]! })).filter(
     ({ rating }) => !isAbsentRating(rating),
   );
   const points = present.map(({ rating }) => readTop(rating?.points ?? ''));
@@ -223,7 +224,7 @@ function orderIssue(
   const blank = points.findIndex((value) => value === null);
   if (blank !== -1) {
     return {
-      message: `${name}: ${RATING_LABELS[present[blank].slot]} has no points number, so its place among the ratings cannot be checked.`,
+      message: `${name}: ${LEVEL_LABELS[keys[present[blank].slot]]} has no points number, so its place among the ratings cannot be checked.`,
       fixable: false,
     };
   }
@@ -234,7 +235,7 @@ function orderIssue(
       if (values[i] === values[j]) {
         return {
           message:
-            `${name}: ${RATING_LABELS[present[i].slot]} and ${RATING_LABELS[present[j].slot]} are both ${values[i]} points. ` +
+            `${name}: ${LEVEL_LABELS[keys[present[i].slot]]} and ${LEVEL_LABELS[keys[present[j].slot]]} are both ${values[i]} points. ` +
             `Canvas lists ratings by points, highest first, so it may show them in a different order from the document.`,
           fixable: false,
         };
@@ -246,7 +247,7 @@ function orderIssue(
   if (descending) return null;
 
   return {
-    message: `${name}: the points run ${values.join(', ')} from ${RATING_LABELS[present[0].slot]} to ${RATING_LABELS[present[present.length - 1].slot]}. They should go down from left to right.`,
+    message: `${name}: the points run ${values.join(', ')} from ${LEVEL_LABELS[keys[present[0].slot]]} to ${LEVEL_LABELS[keys[present[present.length - 1].slot]]}. They should go down from left to right.`,
     fixable: true,
   };
 }
@@ -262,9 +263,9 @@ export function reorderRatingsByPoints(rubric: RubricData): RubricData {
     const issue = orderIssue(criterion);
     if (!issue || !issue.fixable) return criterion;
 
-    const slots = RATING_KEYS.filter((key) => !isAbsentRating(criterion[key]));
+    const slots = keysFor(criterion).filter((key) => !isAbsentRating(criterion[key]!));
     const sorted = slots
-      .map((key) => criterion[key])
+      .map((key) => criterion[key]!)
       .sort((a, b) => (readTop(b.points) as number) - (readTop(a.points) as number));
     const next = { ...criterion };
     slots.forEach((key, i) => {
@@ -291,16 +292,17 @@ export function checkRubricPoints(rubric: RubricData): PointsReport {
 
   const bandProblems: string[] = [];
   for (const criterion of criteria) {
-    const bands = RATING_KEYS.map((key) => readBand(criterion[key]?.points ?? ''));
+    const keys = keysFor(criterion);
+    const bands = keys.map((key) => readBand(criterion[key]?.points ?? ''));
     if (bands.some((band) => band === null)) continue;
 
-    for (let i = 1; i < RATING_KEYS.length; i++) {
+    for (let i = 1; i < keys.length; i++) {
       const band = bands[i] as RatingBand;
       const ceiling = (bands[i - 1] as RatingBand).bottom;
       if (band.top !== ceiling && ceiling <= band.bottom) {
         bandProblems.push(
-          `"${criterion.category}": ${RATING_LABELS[i]} runs ${criterion[RATING_KEYS[i]].points} ` +
-            `but ${RATING_LABELS[i - 1]} ends at ${ceiling}. These cannot be lined up without ` +
+          `"${criterion.category}": ${LEVEL_LABELS[keys[i]]} runs ${criterion[keys[i]]!.points} ` +
+            `but ${LEVEL_LABELS[keys[i - 1]]} ends at ${ceiling}. These cannot be lined up without ` +
             `inverting a range, so the points need editing by hand.`,
         );
       }
