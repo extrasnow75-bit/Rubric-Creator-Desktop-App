@@ -1,3 +1,4 @@
+import { rememberPlace, takePlace, scrollBackTo } from '../utils/signInReturn';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from '../contexts/SessionContext';
 import { useDrivePicker } from '../contexts/DrivePickerContext';
@@ -243,9 +244,34 @@ export const Dashboard: React.FC = () => {
    * near the bottom of a long page, so the card expands somewhere the user cannot see.
    */
   const handleOpenSetup = useCallback(() => {
+    rememberPlace();
     setIsSetupOpen(true);
     window.setTimeout(() => revealSection(setupRef.current), REVEAL_DELAY_MS);
   }, []);
+
+  /*
+    Back to the work after signing in.
+
+    The place was noted when the app sent the person up to Initial Setup. Once Google reports a
+    signed-in state, the card may fold itself away (all three items complete), which moves
+    everything below it, so the scroll waits a moment for that before going back.
+  */
+  const [backNote, setBackNote] = useState(false);
+  useEffect(() => {
+    if (!state.isGoogleAuthenticated) return;
+    const top = takePlace();
+    if (top === null) return;
+    const timer = window.setTimeout(() => {
+      scrollBackTo(top);
+      setBackNote(true);
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [state.isGoogleAuthenticated]);
+  useEffect(() => {
+    if (!backNote) return;
+    const timer = window.setTimeout(() => setBackNote(false), 7000);
+    return () => window.clearTimeout(timer);
+  }, [backNote]);
 
   // Auto-collapse only when all three setup items are complete (including Google)
   useEffect(() => {
@@ -673,6 +699,15 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="max-w-2xl mx-auto py-10 px-4">
+      {/* Said aloud as well as shown: the page moves by itself here, and a screen reader would
+          otherwise hear nothing about it. Mounted always so the announcement is reliable. */}
+      <div role="status" aria-live="polite" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 empty:hidden">
+        {backNote && (
+          <p className="rounded-full bg-gray-900 px-5 py-3 text-sm font-semibold text-white shadow-xl">
+            Signed in. You are back where you left off.
+          </p>
+        )}
+      </div>
 
       <div className="space-y-4">
 
@@ -1462,6 +1497,7 @@ export const Dashboard: React.FC = () => {
                 onAnalyzeDeploy={() => handleAnalyzeDeploy('no')}
                 canAnalyzeDeploy={geminiValid && canvasTokenValid}
                 deployRunning={deployRunning}
+                onOpenSetup={handleOpenSetup}
               />
             </div>
           )}

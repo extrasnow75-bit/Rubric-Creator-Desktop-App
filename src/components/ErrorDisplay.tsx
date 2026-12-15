@@ -8,6 +8,9 @@ import { AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
  * compact card displays.  The default (compact = false) returns a fuller
  * explanation with actionable next steps.
  */
+const GENERIC_ERROR =
+  'Something went wrong. Please try again. If the problem continues, check your API key on the Dashboard.';
+
 export function friendlyError(raw: string, compact = false): string {
   const msg = raw.toLowerCase();
 
@@ -86,7 +89,7 @@ export function friendlyError(raw: string, compact = false): string {
 
   return compact
     ? 'Request failed — try again.'
-    : 'Something went wrong. Please try again. If the problem continues, check your API key on the Dashboard.';
+    : GENERIC_ERROR;
 }
 
 interface ErrorDisplayProps {
@@ -100,10 +103,20 @@ interface ErrorDisplayProps {
  */
 const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, className = '' }) => {
   const [showDetails, setShowDetails] = useState(false);
-  const friendly = friendlyError(error);
-  // Only show the details toggle when the raw message adds something beyond the friendly text
+  const generic = friendlyError(error);
+  /*
+    The app's own messages are already written for the person ("Google's AI service is busy and
+    turned the request away…") but matched none of the patterns above, so they were replaced by
+    the generic fallback with the real explanation hidden behind "technical details". When the
+    raw text is a plain sentence and nothing more specific matched, it is the better message.
+  */
+  const isPlainSentence = !/[{}]|code"|\n\s+at\s/.test(error) && error.length <= 700;
+  const usesOwnWords = generic === GENERIC_ERROR && isPlainSentence;
+  const friendly = usesOwnWords ? error : generic;
   const looksLikeCode = error.includes('{') || error.includes('code":');
-  const hasDetails = error.length > 80 || error.includes('{') || error.includes('code":');
+  // Only show the details toggle when the raw message adds something beyond the friendly text
+  const hasDetails =
+    !usesOwnWords && (error.length > 80 || error.includes('{') || error.includes('code":'));
 
   return (
     // role="alert": a failed generation or upload was previously silent to assistive tech

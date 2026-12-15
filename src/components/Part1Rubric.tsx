@@ -124,6 +124,8 @@ interface Part1RubricProps {
   canAnalyzeDeploy?: boolean;
   /** True while a deploy is under way; Deploy Now waits, since a second run would cancel it. */
   deployRunning?: boolean;
+  /** Open Initial Setup (remembering the place), for someone who needs to sign in. */
+  onOpenSetup?: () => void;
   /**
    * Where the rubrics come from: written from a description, or read out of a document.
    *
@@ -139,6 +141,7 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
   onAnalyzeDeploy,
   canAnalyzeDeploy,
   deployRunning,
+  onOpenSetup,
   mode = 'draft',
 }) => {
   const editing = mode === 'edit';
@@ -1918,6 +1921,10 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
    * cannot quietly discard work.
    */
   const handleRecheckDoc = async (): Promise<string | null> => {
+    // Saying the Doc was edited retires a failure that was about the document as it was, as
+    // well as the slow-pace notice that went with it.
+    setError(null);
+    setPaceNotice(null);
     const before = rubricsFingerprint(currentRubrics());
     const { rubrics, message } = await refreshFromDoc({
       force: true,
@@ -3401,8 +3408,18 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
                         )}
                         {!state.isGoogleAuthenticated && (
                           <p id="doc-signin-hint" className="text-xs text-gray-600 mt-3">
-                            You need to go to Initial Setup and sign into Google first to use the
-                            Google Docs route. Saving to this computer works either way.
+                            You need to sign into Google first to use the Google Docs route. Saving
+                            to this computer works either way.{' '}
+                            {onOpenSetup && (
+                              <button
+                                type="button"
+                                onClick={onOpenSetup}
+                                className="font-bold text-brand underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                              >
+                                Go to Initial Setup to sign in
+                              </button>
+                            )}
+                            {onOpenSetup && ' When you have signed in, the app brings you back here.'}
                           </p>
                         )}
                       </div>
