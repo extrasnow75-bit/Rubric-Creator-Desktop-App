@@ -102,6 +102,7 @@ const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, className = '' }) =>
   const [showDetails, setShowDetails] = useState(false);
   const friendly = friendlyError(error);
   // Only show the details toggle when the raw message adds something beyond the friendly text
+  const looksLikeCode = error.includes('{') || error.includes('code":');
   const hasDetails = error.length > 80 || error.includes('{') || error.includes('code":');
 
   return (
@@ -124,7 +125,14 @@ const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, className = '' }) =>
           )}
 
           {showDetails && (
-            <pre className="mt-2 text-xs text-red-600 bg-red-100 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-all">
+            /* Wrap at spaces, not at any character: break-all split words in half ("This o / ne").
+               Messages that are sentences use the normal font; only machine output (JSON) keeps the
+               fixed-width one, and breaks inside a long unbroken string only when it has to. */
+            <pre
+              className={`mt-2 text-xs text-red-800 bg-red-100 rounded-lg p-3 whitespace-pre-wrap break-words ${
+                looksLikeCode ? 'font-mono' : 'font-sans leading-relaxed'
+              }`}
+            >
               {error}
             </pre>
           )}
