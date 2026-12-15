@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useSession } from '../contexts/SessionContext';
 import { AppMode } from '../types';
 import { ZoomControl } from './ZoomControl';
-import { HelpCircle, ChevronLeft, Camera, Lightbulb, RotateCcw } from 'lucide-react';
+import { HelpCircle, ChevronLeft, Lightbulb, RotateCcw } from 'lucide-react';
 import UpdateBanner from './UpdateBanner';
 import { StartOverDialog } from './StartOverDialog';
 import { hasUnsavedWork } from '../utils/sessionWork';
@@ -32,8 +32,16 @@ const RightArrow = () => (
 );
 
 
-const WordIcon = () => (
-  <div className="w-8 h-8 bg-[#2b579a] rounded flex items-center justify-center text-white font-black text-lg shadow-sm">W</div>
+/** A Google Doc: the app's rubrics are drafted, edited and read back as Google Docs. */
+const GoogleDocIcon = () => (
+  <svg viewBox="0 0 24 32" className="w-[22px] h-[29px]" aria-hidden="true" focusable="false">
+    <path d="M2.5 0h13L24 8.5V29.5A2.5 2.5 0 0 1 21.5 32h-19A2.5 2.5 0 0 1 0 29.5v-27A2.5 2.5 0 0 1 2.5 0z" fill="#4285F4" />
+    <path d="M15.5 0L24 8.5h-6A2.5 2.5 0 0 1 15.5 6z" fill="#A1C2FA" />
+    <rect x="5.5" y="14" width="13" height="1.8" rx=".5" fill="#fff" />
+    <rect x="5.5" y="18" width="13" height="1.8" rx=".5" fill="#fff" />
+    <rect x="5.5" y="22" width="13" height="1.8" rx=".5" fill="#fff" />
+    <rect x="5.5" y="26" width="8.5" height="1.8" rx=".5" fill="#fff" />
+  </svg>
 );
 
 const CSVIcon = () => (
@@ -109,70 +117,25 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     window.api.app.version().then(setAppVersion).catch(() => undefined);
   }, []);
 
-  const getRibbonContent = () => {
-    const baseClasses = 'flex items-center gap-3';
-
-    switch (state.currentStep) {
-      case AppMode.DASHBOARD:
-        return (
-          <div className={baseClasses}>
-            <IconBox className="bg-amber-50"><Lightbulb className="w-5 h-5 text-amber-500" /></IconBox>
-            <RightArrow />
-            <IconBox><WordIcon /></IconBox>
-            <RightArrow />
-            <IconBox><CSVIcon /></IconBox>
-            <RightArrow />
-            <IconBox><CanvasLogo /></IconBox>
-          </div>
-        );
-      case AppMode.PART_1:
-        return (
-          <div className={baseClasses}>
-            <IconBox className="bg-amber-50"><Lightbulb className="w-5 h-5 text-amber-500" /></IconBox>
-            <RightArrow />
-            <IconBox><WordIcon /></IconBox>
-            <span className="text-sm font-black uppercase tracking-widest ml-2">
-              <span className="text-[#2B579A]">Phase 1: </span><span className="text-gray-900">Create Draft Rubric</span>
-            </span>
-          </div>
-        );
-      case AppMode.PART_2:
-        return (
-          <div className={baseClasses}>
-            <IconBox><WordIcon /></IconBox>
-            <RightArrow />
-            <IconBox><CSVIcon /></IconBox>
-            <span className="text-sm font-black uppercase tracking-widest ml-2">
-              <span className="text-[#1d6f42]">Phase 2: </span><span className="text-gray-900">Convert to CSV</span>
-            </span>
-          </div>
-        );
-      case AppMode.PART_3:
-        return (
-          <div className={baseClasses}>
-            <IconBox><CanvasLogo /></IconBox>
-            <span className="text-sm font-black uppercase tracking-widest ml-2">
-              <span className="text-[#E64C3C]">Phase 3: </span><span className="text-gray-900">Deploy to Canvas</span>
-            </span>
-          </div>
-        );
-      case AppMode.SCREENSHOT:
-        return (
-          <div className={baseClasses}>
-            <IconBox className="bg-purple-50">
-              <Camera className="w-5 h-5 text-purple-600" />
-            </IconBox>
-            <RightArrow />
-            <IconBox><WordIcon /></IconBox>
-            <span className="text-sm font-black uppercase tracking-widest ml-2">
-              <span className="text-[#2B579A]">Phase 1: </span><span className="text-gray-900">Convert Screenshot</span>
-            </span>
-          </div>
-        );
-      default:
-        return null;
-    }
-  };
+  /**
+   * The workflow at a glance: idea → Google Doc → CSV → Canvas. The same on every screen; it
+   * used to change with each phase, which made the ribbon jump about for no gain.
+   */
+  const ribbonContent = (
+    <div
+      className="flex items-center gap-3"
+      role="img"
+      aria-label="Workflow: idea, then Google Doc, then CSV file, then Canvas"
+    >
+      <IconBox className="bg-amber-50"><Lightbulb className="w-5 h-5 text-amber-500" /></IconBox>
+      <RightArrow />
+      <IconBox><GoogleDocIcon /></IconBox>
+      <RightArrow />
+      <IconBox><CSVIcon /></IconBox>
+      <RightArrow />
+      <IconBox><CanvasLogo /></IconBox>
+    </div>
+  );
 
   const showReturnButton = state.currentStep !== AppMode.DASHBOARD;
 
@@ -196,7 +159,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
         }`}
       >
         <div className="text-center">
-          <h1 className="text-xl font-black">The Canvas Rubric Creator App <span className="font-normal opacity-75">V.3</span></h1>
+          <h1 className="text-xl font-black">The Canvas Rubric Creator App</h1>
           <p className="text-xs text-blue-100">Streamlined rubric workflow</p>
         </div>
         {/*
@@ -248,7 +211,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       <div className="bg-white border-b border-gray-200 py-3 px-8 sm:px-12 flex flex-wrap items-center justify-between gap-y-3 shadow-sm z-40">
         {/* Left Side: Workflow Sequence */}
         <div className="hidden sm:flex">
-          {getRibbonContent()}
+          {ribbonContent}
         </div>
 
         {/* Right Side: Text size, Help & Return Button */}
