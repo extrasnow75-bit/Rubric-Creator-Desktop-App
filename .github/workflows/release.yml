@@ -216,7 +216,9 @@ jobs:
           [![A short video that shows how to install Canvas Rubric Creator on a Mac. Click the picture to watch it.](https://raw.githubusercontent.com/__REPO__/master/docs/video-thumbnail-mac-install.png)](https://boisestate.hosted.panopto.com/Panopto/Pages/Viewer.aspx?id=94d8cad5-1963-44fb-a66d-b507015e0d6e)
 
           - Click the picture to watch the video. It opens on Panopto in your web browser, and you
-            do not need to sign in. It shows Canvas Extractor Tools; the steps are the same for this app.
+            do not need to sign in.
+          - Note that the video shows the installation of the Canvas Extractor Tools app, but the
+            steps are the same.
 
           Open the `.dmg` file and drag **Canvas Rubric Creator** into the Applications folder
           shown beside it.
