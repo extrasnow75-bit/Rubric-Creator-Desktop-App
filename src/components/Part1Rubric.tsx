@@ -73,7 +73,8 @@ import { CsvSaveOptions } from './CsvSaveOptions';
 import { RubricAdjustPanel } from './RubricAdjustPanel';
 import { RubricPointsWarning } from './RubricPointsWarning';
 import { CanvasExtractPanel, type ExtractedSet } from './CanvasExtractPanel';
-import { sameCourse } from './courseFilter';
+import { sameCourse, siteOf } from './courseFilter';
+import { CoursePicker } from './CoursePicker';
 import {
   allocatePoints,
   applyPointSplit,
@@ -1781,6 +1782,45 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
     () => rubricsWithPointsProblems(state.rubrics),
     [state.rubrics],
   );
+
+  /*
+    A warning that appears, or changes, withdraws the "ready to proceed" tick.
+
+    The tick says "no further revision is needed". A warning says the opposite, so a tick given
+    before the warning existed (a Google Doc edit was picked up since, say) must not stand. It
+    clears only when the warning is new or different, not on every render: someone who has read
+    the warning and decided to deploy anyway can tick the box again and it stays.
+  */
+  const warningKey = flaggedRubrics
+    .map(({ rubric, report }) => `${rubric.title}|${report.actual}|${report.intended}|${report.orderProblems.length}`)
+    .join(';');
+  const lastWarningKey = useRef('');
+  React.useEffect(() => {
+    if (warningKey !== '' && warningKey !== lastWarningKey.current) {
+      setReadyForCanvas(false);
+      setShowDeployCard(false);
+    }
+    lastWarningKey.current = warningKey;
+  }, [warningKey]);
+
+  /** The grey "I made edits in the Google Doc" button in Step 3. */
+  const [recheckBusy, setRecheckBusy] = useState(false);
+  const [recheckNote, setRecheckNote] = useState<string | null>(null);
+  const handleStep3Recheck = async () => {
+    if (recheckBusy) return;
+    setRecheckBusy(true);
+    setRecheckNote(null);
+    try {
+      const message = await handleRecheckDoc();
+      setRecheckNote(
+        message === 'Read your Google Doc again.' && flaggedRubrics.length > 0
+          ? 'Read your Google Doc again. The points still do not add up.'
+          : message,
+      );
+    } finally {
+      setRecheckBusy(false);
+    }
+  };
 
   /*
    * What rescaling to the intended total would produce, shown on its button so the choice between
@@ -4019,6 +4059,31 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
           </div>
         )}
 
+        {/*
+          For someone who has just fixed the Google Doc. A quiet grey button beside the loud blue
+          one on purpose: it asks the app to look again, it does not send anything.
+        */}
+        {onAnalyzeDeploy && hasLiveDoc && (
+          <>
+            <button
+              type="button"
+              onClick={() => void handleStep3Recheck()}
+              aria-disabled={recheckBusy}
+              className="mb-3 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gray-100 text-gray-900 border border-gray-300 text-sm font-semibold hover:bg-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 aria-disabled:opacity-70"
+            >
+              <RotateCw className={`w-4 h-4 ${recheckBusy ? 'animate-spin' : ''}`} aria-hidden="true" />
+              {recheckBusy ? 'Reading…' : 'I made edits in the Google Doc'}
+            </button>
+            <div role="status" aria-live="polite" className="empty:hidden">
+              {recheckNote && (
+                <p className="mb-3 p-3 rounded-xl bg-blue-50 border border-blue-200 text-sm text-blue-900">
+                  {recheckNote}
+                </p>
+              )}
+            </div>
+          </>
+        )}
+
         {/* Ready confirmation checkbox */}
         {onAnalyzeDeploy && (
           /*
@@ -4180,7 +4245,17 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
               <h3 className="font-black text-lg text-gray-900">Target Canvas Course</h3>
               {deployCourseVerified && <><Check className="w-4 h-4 text-green-600 ml-auto flex-shrink-0" /><span className="sr-only">(verified)</span></>}
             </div>
-            <p className="text-sm text-gray-600 mb-3">Enter the homepage URL of the Canvas course you want to deploy this rubric to.</p>
+            <p className="text-sm text-gray-600 mb-3">Choose a course, or paste the URL of the Canvas course home page you want to deploy to.</p>
+            <div className="mb-3">
+              <CoursePicker
+                defaultSite={siteOf(deployUrlInput)}
+                onChoose={(url) => {
+                  deployUrlTouched.current = true;
+                  setDeployUrlInput(url);
+                  setDeployCourseName(null);
+                }}
+              />
+            </div>
             <input
               ref={deployUrlRef}
               type="url"
