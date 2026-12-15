@@ -2423,61 +2423,6 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
             ) : (
             <>
             {/*
-              No settings when editing. Total points, the point style and the processing type all
-              describe a rubric about to be written; a rubric being read already has its own, and
-              a box offering to change them would be promising something this route does not do.
-            */}
-            {!editing && (
-            <div className="mb-6 p-5 bg-gray-50 border border-gray-200 rounded-2xl space-y-5">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="total-points" className="text-sm font-bold text-gray-900 block mb-2">
-                    Total points
-                  </label>
-                  {/*
-                    Deliberately type="text" with inputMode="numeric" rather than type="number".
-                    A number input draws the spinner arrows, which are a small target sitting
-                    right where the cursor goes, and it also captures the scroll wheel — with the
-                    pointer over the box, scrolling the page silently rewrites the total. Neither
-                    is worth the numeric keypad, which inputMode gives us anyway.
-                  */}
-                  <input
-                    id="total-points"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    value={totalPointsText}
-                    onChange={(e) => {
-                      // Digits only, but an empty box stays empty: this is mid-edit, and
-                      // substituting a default here is what made the field hard to type into.
-                      const digits = e.target.value.replace(/\D/g, '');
-                      setTotalPointsText(digits);
-                      const parsed = parseInt(digits, 10);
-                      if (Number.isFinite(parsed) && parsed > 0) {
-                        setSettings({ ...settings, totalPoints: parsed });
-                      }
-                    }}
-                    // Leaving the box blank falls back to the last figure that was committed,
-                    // not to a hardcoded 100 — whatever was last generated from is the better
-                    // guess at what was meant.
-                    onBlur={() => setTotalPointsText(String(settings.totalPoints))}
-                    className="w-full px-4 py-2.5 border-2 border-gray-200 rounded-xl font-medium text-gray-900 focus:border-brand focus:outline-none transition-all"
-                  />
-                </div>
-                <SegmentedChoice
-                  label="Point style"
-                  value={settings.pointStyle}
-                  onChange={(pointStyle) => setSettings({ ...settings, pointStyle })}
-                  options={[
-                    { value: PointStyle.RANGE, label: 'Ranges', hint: '10 to >8' },
-                    { value: PointStyle.SINGLE, label: 'Single', hint: '10, 8, 6' },
-                  ]}
-                />
-              </div>
-            </div>
-            )}
-
-            {/*
               Which tab is showing, said rather than only drawn.
 
               The selected tab was blue text and a blue underline and nothing else — no state in
@@ -2490,96 +2435,6 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
               these two buttons do not keep, and claiming it without keeping it reads worse to
               someone relying on it than two honest buttons do.
             */}
-                {/*
-                  What was loaded, and what it gave us.
-
-                  This used to be a name and nothing else, because the words themselves were over
-                  on the other tab — which is where this screen sent you the moment a file came
-                  back. They are here now, folded away. The count is the part worth seeing without
-                  opening anything: a document that reads as eleven words is a document the app
-                  could not read, and that is better known before a run than after one.
-                */}
-                {pickedFileName && (
-                  <div className="mb-4 mt-2 bg-blue-50 border border-blue-200 rounded-xl">
-                    <div className="flex items-center gap-2 px-3 py-2">
-                      <FileText className="w-4 h-4 text-blue-600 flex-shrink-0" />
-                      <span className="text-sm font-bold text-blue-800 truncate flex-1">{pickedFileName}</span>
-                      {/*
-                        The way back to the source area, drawn to be seen: the brand colour of the
-                        Analyze button, a 20px chevron and a word beside it. The first version was a
-                        small grey caret and was easy to miss.
-                      */}
-                      <button
-                        type="button"
-                        ref={changeFileRef}
-                        onClick={() => setSourceOpen((open) => !open)}
-                        aria-expanded={sourceOpen}
-                        aria-controls="description-source"
-                        className="flex items-center gap-1 pl-3 pr-2 py-1.5 bg-brand text-white rounded-lg text-xs font-bold hover:bg-brand-dark transition-colors flex-shrink-0"
-                      >
-                        Change file
-                        <ChevronDown
-                          className={`w-5 h-5 transition-transform ${sourceOpen ? 'rotate-180' : ''}`}
-                          aria-hidden="true"
-                        />
-                      </button>
-                      <button
-                        onClick={() => {
-                          setPickedFileName(null);
-                          setAssignmentDescription('');
-                          setShowPickedText(false);
-                          /* An adopted document is where everything after this gets written
-                             back. Dropping the file without dropping that target leaves a later
-                             save pointing at a document nobody is looking at any more. */
-                          if (state.savedDoc?.adopted) setSavedDoc(null);
-                        }}
-                        aria-label="Remove this document"
-                        title="Remove this document"
-                        className="text-blue-600 hover:text-blue-800 flex-shrink-0 transition-colors"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                    {/*
-                      Open stays open, however much text is left.
-
-                      Gating this on the word count alone made the panel destroy itself: the
-                      textarea below is bound to the same string the count is derived from, so
-                      selecting all and deleting — which is what someone does when the count
-                      tells them the document was read badly, the very case this was added for —
-                      unmounted the field mid-keystroke, dropped focus to nowhere, and left no
-                      way back but picking the file again.
-                    */}
-                    {(wordsRead > 0 || showPickedText) && (
-                      <div className="px-3 pb-3">
-                        <button
-                          type="button"
-                          onClick={() => setShowPickedText(!showPickedText)}
-                          aria-expanded={showPickedText}
-                          aria-controls="picked-document-text"
-                          className="flex items-center gap-1.5 text-xs font-bold text-blue-800 hover:text-blue-900 transition-colors"
-                        >
-                          {showPickedText ? (
-                            <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-                          ) : (
-                            <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-                          )}
-                          {wordsRead.toLocaleString()} words read —{' '}
-                          {showPickedText ? 'hide them' : 'read them here'}
-                        </button>
-                        {showPickedText && (
-                          <textarea
-                            id="picked-document-text"
-                            value={assignmentDescription}
-                            onChange={(e) => setAssignmentDescription(e.target.value)}
-                            aria-label="The text read from this document"
-                            className="w-full h-40 mt-2 p-3 text-sm bg-white border border-gray-500 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none resize-none"
-                          />
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
 
             {(!pickedFileName || sourceOpen) && (
             <div id="description-source">
@@ -2835,6 +2690,152 @@ export const Part1Rubric: React.FC<Part1RubricProps> = ({
 
               </>
             )}
+            </div>
+            )}
+
+                {/*
+                  What was loaded, and what it gave us.
+
+                  This used to be a name and nothing else, because the words themselves were over
+                  on the other tab — which is where this screen sent you the moment a file came
+                  back. They are here now, folded away. The count is the part worth seeing without
+                  opening anything: a document that reads as eleven words is a document the app
+                  could not read, and that is better known before a run than after one.
+                */}
+                {pickedFileName && (
+                  <div className="mb-4 mt-2 bg-blue-50 border border-blue-200 rounded-xl">
+                    <div className="flex items-center gap-2 px-3 py-2">
+                      <FileText className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                      <span className="text-sm font-bold text-blue-800 truncate flex-1">{pickedFileName}</span>
+                      {/*
+                        The way back to the source area, drawn to be seen: the brand colour of the
+                        Analyze button, a 20px chevron and a word beside it. The first version was a
+                        small grey caret and was easy to miss.
+                      */}
+                      <button
+                        type="button"
+                        ref={changeFileRef}
+                        onClick={() => setSourceOpen((open) => !open)}
+                        aria-expanded={sourceOpen}
+                        aria-controls="description-source"
+                        className="flex items-center gap-1 pl-3 pr-2 py-1.5 bg-brand text-white rounded-lg text-xs font-bold hover:bg-brand-dark transition-colors flex-shrink-0"
+                      >
+                        Change file
+                        <ChevronDown
+                          className={`w-5 h-5 transition-transform ${sourceOpen ? 'rotate-180' : ''}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      <button
+                        onClick={() => {
+                          setPickedFileName(null);
+                          setAssignmentDescription('');
+                          setShowPickedText(false);
+                          /* An adopted document is where everything after this gets written
+                             back. Dropping the file without dropping that target leaves a later
+                             save pointing at a document nobody is looking at any more. */
+                          if (state.savedDoc?.adopted) setSavedDoc(null);
+                        }}
+                        aria-label="Remove this document"
+                        title="Remove this document"
+                        className="text-blue-600 hover:text-blue-800 flex-shrink-0 transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    {/*
+                      Open stays open, however much text is left.
+
+                      Gating this on the word count alone made the panel destroy itself: the
+                      textarea below is bound to the same string the count is derived from, so
+                      selecting all and deleting — which is what someone does when the count
+                      tells them the document was read badly, the very case this was added for —
+                      unmounted the field mid-keystroke, dropped focus to nowhere, and left no
+                      way back but picking the file again.
+                    */}
+                    {(wordsRead > 0 || showPickedText) && (
+                      <div className="px-3 pb-3">
+                        <button
+                          type="button"
+                          onClick={() => setShowPickedText(!showPickedText)}
+                          aria-expanded={showPickedText}
+                          aria-controls="picked-document-text"
+                          className="flex items-center gap-1.5 text-xs font-bold text-blue-800 hover:text-blue-900 transition-colors"
+                        >
+                          {showPickedText ? (
+                            <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                          )}
+                          {wordsRead.toLocaleString()} words read —{' '}
+                          {showPickedText ? 'hide them' : 'read them here'}
+                        </button>
+                        {showPickedText && (
+                          <textarea
+                            id="picked-document-text"
+                            value={assignmentDescription}
+                            onChange={(e) => setAssignmentDescription(e.target.value)}
+                            aria-label="The text read from this document"
+                            className="w-full h-40 mt-2 p-3 text-sm bg-white border border-gray-500 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none resize-none"
+                          />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+            {/*
+              No settings when editing. Total points, the point style and the processing type all
+              describe a rubric about to be written; a rubric being read already has its own, and
+              a box offering to change them would be promising something this route does not do.
+            */}
+            {!editing && (
+            <div className="mb-6 p-5 bg-gray-50 border border-gray-200 rounded-2xl space-y-5">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="total-points" className="text-sm font-bold text-gray-900 block mb-2">
+                    Total points
+                  </label>
+                  {/*
+                    Deliberately type="text" with inputMode="numeric" rather than type="number".
+                    A number input draws the spinner arrows, which are a small target sitting
+                    right where the cursor goes, and it also captures the scroll wheel — with the
+                    pointer over the box, scrolling the page silently rewrites the total. Neither
+                    is worth the numeric keypad, which inputMode gives us anyway.
+                  */}
+                  <input
+                    id="total-points"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={totalPointsText}
+                    onChange={(e) => {
+                      // Digits only, but an empty box stays empty: this is mid-edit, and
+                      // substituting a default here is what made the field hard to type into.
+                      const digits = e.target.value.replace(/\D/g, '');
+                      setTotalPointsText(digits);
+                      const parsed = parseInt(digits, 10);
+                      if (Number.isFinite(parsed) && parsed > 0) {
+                        setSettings({ ...settings, totalPoints: parsed });
+                      }
+                    }}
+                    // Leaving the box blank falls back to the last figure that was committed,
+                    // not to a hardcoded 100 — whatever was last generated from is the better
+                    // guess at what was meant.
+                    onBlur={() => setTotalPointsText(String(settings.totalPoints))}
+                    className="w-full px-4 py-2.5 border-2 border-gray-200 rounded-xl font-medium text-gray-900 focus:border-brand focus:outline-none transition-all"
+                  />
+                </div>
+                <SegmentedChoice
+                  label="Point style"
+                  value={settings.pointStyle}
+                  onChange={(pointStyle) => setSettings({ ...settings, pointStyle })}
+                  options={[
+                    { value: PointStyle.RANGE, label: 'Ranges', hint: '10 to >8' },
+                    { value: PointStyle.SINGLE, label: 'Single', hint: '10, 8, 6' },
+                  ]}
+                />
+              </div>
             </div>
             )}
 
